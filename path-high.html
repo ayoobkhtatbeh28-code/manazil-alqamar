@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عرض البحر — المسار الثالث | منازل القمر</title>
+<meta name="description" content="المسار الثالث من درس أطوار القمر لتلاميذ الصف الثالث: ثلاث مهمات بسيناريو متفرع وتعلّم قائم على حل المشكلات، ثم اختبار الربّان بإجابة وتبرير.">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+.who{font-family:var(--f-display);font-size:clamp(26px,7vw,34px);line-height:1.25;color:var(--ink)}
+.crumb{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.crumb .btn{min-height:44px;padding:4px 16px;font-size:16px}
+.dots{display:flex;gap:6px;margin-inline-start:auto}
+.dots i{width:14px;height:14px;border-radius:50%;background:#27466F;display:block}
+.dots i.on{background:var(--gold)}
+.dots i.cur{background:var(--pearl);box-shadow:0 0 0 3px var(--gold)}
+.cap{font-weight:700;font-size:17px;margin:4px 2px 8px;color:var(--ink)}
+.scorebig{font-family:var(--f-display);font-size:64px;line-height:1;color:var(--ink)}
+.pill{display:inline-block;border-radius:99px;padding:0 12px;font-weight:800;font-size:14.5px;background:#E6EDF0;color:var(--ink-soft)}
+.steps{display:grid;gap:10px}
+.stp{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:#fff;border:2px solid #C3D0DC;border-radius:16px;padding:10px 12px;color:var(--ink)}
+.stp .n{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--gold);display:grid;place-items:center;font-family:var(--f-display);font-size:22px}
+.stp.done .n{background:var(--ok);color:#fff}
+.stp h3{font-size:19px;line-height:1.35}
+.stp small{display:block;color:var(--ink-soft);font-weight:600;font-size:15px}
+.scene{background:#EAF2F5;border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-weight:600;line-height:1.8;color:var(--ink)}
+.scene b{color:var(--sea)}
+.log{display:grid;gap:6px;margin:8px 0}
+.log div{background:#E6EDF0;border-radius:10px;padding:6px 10px;font-size:15.5px;font-weight:600;color:var(--ink-soft)}
+.log div.ok{background:#D6F0E6;color:#0B4A3A}
+.missed{display:grid;gap:8px;margin-top:10px}
+.missed .btn{justify-content:flex-start;font-size:17px;min-height:48px}
+.why{border-top:2px dashed #C3D0DC;margin-top:10px;padding-top:8px}
+@media (max-width:440px){.stp{grid-template-columns:40px 1fr}.stp .pill{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true" id="sky"></div>
+<div id="seaHost"></div>
+<main class="app" id="app">
+  <header class="top" id="top"></header>
+
+  <section id="vHome" class="stack" aria-labelledby="homeH">
+    <div class="panel">
+      <h1 class="who" id="homeH"></h1>
+      <p id="homeMsg"></p>
+      <p style="margin-top:8px">أنت الآن <b>ربّان</b> سفينة صغيرة. أمامك ثلاث مهمات في عرض البحر، وفي كل مهمة تواجه مشكلة وتختار قرارك. لكل قرار نتيجة، وقد تصل إلى الحل من أكثر من طريق.</p>
+    </div>
+    <div class="panel"><h2 class="h3p">مهمات الربّان</h2><div class="steps" id="steps"></div>
+      <div class="next"><button class="btn gold" type="button" id="startBtn">ابدأ المهمات</button></div></div>
+    <div class="panel" id="examCard"></div>
+  </section>
+
+  <section id="vRound" hidden aria-label="مهمة">
+    <div class="crumb"><button class="btn ghost-light" type="button" id="backHome">المهمات</button><div class="dots" id="dots" aria-hidden="true"></div></div>
+    <div id="roundHost"></div>
+  </section>
+
+  <section id="vExam" hidden aria-label="اختبار الربّان">
+    <div class="crumb"><button class="btn ghost-light" type="button" id="exitExam">المهمات</button><div class="dots" id="exDots" aria-hidden="true"></div></div>
+    <div id="examHost"></div>
+  </section>
+  <div id="navHost"></div>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+(function(){
+var $=MZ.$,ar=MZ.ar,esc=MZ.esc;
+MZ.sky();$('seaHost').innerHTML=MZ.SEA;$('navHost').innerHTML=MZ.nav('high');
+var KEY='manazil.high.v1',GOAL_READY=false,GOAL_URL='goal.html';
+var RES=MZ.result(),GS=MZ.groupStatus(RES);
+var S=MZ.get(KEY,{done:{},exam:null});
+function save(){MZ.set(KEY,S)}
+function drawTop(){$('top').innerHTML=MZ.LOGO+'<div><div class="t1">عرض البحر</div><div class="t2">المسار الثالث · حل المشكلات</div></div>'}
+function show(id){['vHome','vRound','vExam'].forEach(function(x){$(x).hidden=(x!==id)});window.scrollTo(0,0)}
+function dotsFor(el,n,cur){var h='';for(var i=0;i<n;i++)h+='<i class="'+(i<cur?'on':(i===cur?'cur':''))+'"></i>';el.innerHTML=h}
+
+/* ---------- رسوم ---------- */
+function artSize(){
+  var C=MZ.C;
+  var s='<circle cx="46" cy="104" r="14" fill="#F6D7B8" stroke="'+C.ink+'" stroke-width="3"/>'+MZ.txt(46,142,'الراصد',{s:14});
+  s+='<path d="M60 100 L150 98 M60 108 L150 112" stroke="#7E96AE" stroke-width="2" stroke-dasharray="4 6"/>';
+  s+='<circle cx="150" cy="104" r="12" fill="#E9EDF3" stroke="'+C.ink+'" stroke-width="2.5"/>'+MZ.txt(150,140,'قريب وصغير',{s:13});
+  s+='<path d="M60 96 L288 46 M60 112 L288 162" stroke="#7E96AE" stroke-width="2" stroke-dasharray="4 6"/>';
+  s+='<circle cx="288" cy="104" r="58" fill="#FFD25A" stroke="#C78F1E" stroke-width="3" opacity=".95"/>'+MZ.txt(288,114,'بعيد وكبير',{s:15});
+  return MZ.svg('0 0 360 180',s,'رسم: كرة صغيرة قريبة من الراصد وكرة كبيرة بعيدة تبدوان بالحجم نفسه تقريبًا');
+}
+function artTime(){
+  var C=MZ.C,s='',i;
+  s+=MZ.txt(180,26,'سنة واحدة (٣٦٥ يومًا)',{s:15});
+  s+='<rect x="20" y="36" width="320" height="22" rx="8" fill="#C3D0DC"/>';
+  for(i=0;i<12;i++)s+='<rect x="'+(20+i*26.6)+'" y="36" width="25" height="22" rx="6" fill="'+(i%2?'#9BD8D6':'#6FB7C4')+'"/>';
+  s+=MZ.txt(180,84,'دورة واحدة للقمر ≈ ٢٩ يومًا ونصف ≈ ٤ أسابيع',{s:14});
+  s+='<rect x="20" y="96" width="27" height="22" rx="6" fill="#E8B54B"/><path d="M47 107 H340" stroke="#7E96AE" stroke-width="2" stroke-dasharray="3 6"/>'+MZ.txt(180,146,'كم دورة من هذا الطول تتسع في السنة؟',{s:14});
+  return MZ.svg('0 0 360 160',s,'رسم: سنة مقسمة إلى نحو اثنتي عشرة دورة للقمر');
+}
+function artNight(){
+  var C=MZ.C,s='<rect x="0" y="118" width="360" height="52" fill="#1B5E7B"/>';
+  s+='<path d="M20 130 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#9BD8D6" stroke-width="2" fill="none"/>';
+  s+='<path d="M120 110 h60 l-8 16 h-44 z" fill="#E0705C" stroke="'+C.ink+'" stroke-width="2.5"/><path d="M150 110 V70 L180 108 Z" fill="#F2F5F3" stroke="'+C.ink+'" stroke-width="2.5"/>';
+  s+='<circle cx="285" cy="48" r="20" fill="#2A3B5C" stroke="#9BD8D6" stroke-width="2"/>'+MZ.txt(285,92,'القمر الليلة؟',{s:14});
+  return MZ.svg('0 0 360 170',s,'سفينة في عرض البحر ليلًا وقمر في السماء');
+}
+
+/* ---------- محرك السيناريو المتفرع ---------- */
+/* scene:{text, art, options:[{t,fb,good:bool,to:sceneId|null}]}; good=true ينقل إلى to؛ الخيار غير الجيد يعرض نتيجته ويبقى في المشهد */
+function runScenario(host,tag,scenes,startId,onEnd,mission){
+  var path=[],tries=0,cur=startId;
+  function go(id){
+    cur=id;var sc=scenes[id];
+    var c=MZ.card(host,{tag:tag,stem:sc.stem,art:sc.art});
+    if(sc.text)c.appendChild(MZ.el('div','scene',sc.text));
+    if(path.length){var lg=MZ.el('div','log');path.forEach(function(p){lg.appendChild(MZ.el('div','ok',p))});c.appendChild(lg)}
+    var ul=MZ.el('ul','opts'),btns=[],done=false;
+    sc.options.forEach(function(o,i){
+      var li=MZ.el('li'),b=MZ.el('button','opt','<span class="ltr" aria-hidden="true">'+['أ','ب','ج','د'][i]+'</span><span class="txt">'+o.t+'</span>');b.type='button';li.appendChild(b);ul.appendChild(li);btns.push(b);
+      b.onclick=function(){
+        if(done)return;
+        if(o.good){
+          done=true;btns.forEach(function(x){x.disabled=true});b.classList.add('right');
+          path.push(o.log||o.t);
+          MZ.feedback(c,'ok','<b>قرار موفق.</b> '+o.fb);
+          MZ.nextBtn(c,o.to?'تابع الرحلة':'أنهِ المهمة',function(){if(o.to)go(o.to);else onEnd({tries:tries})});
+        }else{
+          tries++;b.classList.add('wrong');b.disabled=true;
+          MZ.feedback(c,'no','<b>لم ينجح القرار.</b> '+o.fb+' <br>جرّب قرارًا آخر.');
+        }
+      };
+    });
+    c.appendChild(ul);
+    var H=MZ.hintUI(c,sc.hints);
+    var sh=host.querySelector('.stem');if(sh)sh.focus({preventScroll:true});
+  }
+  go(startId);
+}
+
+/* المهمة ١: حجم أم مسافة */
+var M1={
+ a:{stem:'المهمة ١ · حجم أم مسافة؟ في السماء تبدو الشمس والقمر بحجم متقارب تقريبًا. أيهما في الحقيقة أكبر؟',art:artSize(),
+  text:'يقول مساعدك على السفينة: «إذا كانا يبدوان بالحجم نفسه فهما متساويان في الحقيقة». هل توافقه؟',
+  hints:['انظر إلى الرسم: كرتان بدتا بالحجم نفسه، لكن إحداهما صغيرة وقريبة والأخرى كبيرة وبعيدة.','هل الحجم الذي نراه يخبرنا وحده بالحجم الحقيقي؟'],
+  options:[
+   {t:'نعم، ما يبدو متساويًا فهو متساوٍ في الحقيقة',good:false,fb:'ما نراه يتأثر ببعد الجسم عنا، فقد يبدو الجسم الكبير البعيد صغيرًا.'},
+   {t:'لا، قد يبدو الجسم الكبير البعيد بحجم الجسم الصغير القريب',good:true,log:'الحجم الظاهري يتأثر بالبعد',fb:'الشمس أكبر من القمر بكثير، لكنها أبعد منه بكثير، فيبدوان متقاربين.',to:'b'},
+   {t:'لا، لأن القمر يغيّر حجمه كل ليلة',good:false,fb:'حجم القمر الحقيقي ثابت، والذي يتغير هو ما نراه من الجزء المضيء.'}]},
+ b:{stem:'أيّ تفسير يختاره الربّان لتساوي الحجم الظاهري تقريبًا؟',art:artSize(),
+  text:'تريد أن تشرح لطاقم السفينة سبب ذلك بجملة واحدة صحيحة.',
+  hints:['اربط بين «أكبر» و«أبعد».'],
+  options:[
+   {t:'الشمس أكبر بكثير من القمر، لكنها أبعد عنا بكثير',good:true,log:'الشمس أكبر وأبعد بكثير',fb:'هذه هي الفكرة: كِبَر الحجم يعوّضه بُعد المسافة، فنراهما بحجم متقارب.'},
+   {t:'القمر أكبر من الشمس لكنه أبعد',good:false,fb:'القمر أقرب إلينا من الشمس بكثير، وليس أكبر منها.'},
+   {t:'الشمس والقمر أقرب إلينا بالمسافة نفسها',good:false,fb:'الشمس أبعد عنا من القمر بكثير.'}]}
+};
+/* المهمة ٢: سفينتان وزمنان */
+var M2={
+ a:{stem:'المهمة ٢ · سفينتان وزمنان. سفينة تسير بحسب دورة القمر وسفينة بحسب السنة. ما الأطول؟',art:artTime(),
+  text:'دورة القمر الواحدة نحو ٢٩ يومًا ونصف (قرابة ٤ أسابيع)، والسنة ٣٦٥ يومًا.',
+  hints:['قارن بين ٢٩ يومًا ونصف و٣٦٥ يومًا.'],
+  options:[
+   {t:'دورة القمر أطول من السنة',good:false,fb:'دورة القمر نحو شهر، والسنة نحو اثني عشر شهرًا، فالسنة أطول بكثير.'},
+   {t:'السنة أطول بكثير من دورة القمر الواحدة',good:true,log:'السنة أطول من دورة القمر الواحدة',fb:'السنة ٣٦٥ يومًا ودورة القمر قرابة ٢٩ يومًا ونصف.',to:'b'},
+   {t:'هما متساويتان',good:false,fb:'لا تتساويان. قارن الرقمين مرة أخرى.'}]},
+ b:{stem:'كم دورة كاملة للقمر تقريبًا تحدث في سنة واحدة؟',art:artTime(),
+  text:'ضع تقديرًا مناسبًا. يكفي رقم تقريبي.',
+  hints:['اطرح الدورة الواحدة من السنة مرة بعد مرة، أو ارجع إلى الرسم وعدّ المربعات.'],
+  options:[
+   {t:'دورة واحدة تقريبًا',good:false,fb:'الدورة الواحدة نحو شهر، فتتكرر كل شهر تقريبًا.'},
+   {t:'نحو ١٢ دورة',good:true,log:'نحو ١٢ دورة في السنة',fb:'٣٦٥ ÷ ٢٩٫٥ يقارب ١٢. هذا تقدير تقريبي.',to:'c'},
+   {t:'نحو ٣٦٥ دورة',good:false,fb:'٣٦٥ هو عدد أيام السنة، وليس عدد دورات القمر.'}]},
+ c:{stem:'ما التبرير الأنسب لهذا الاستنتاج؟',art:artTime(),
+  text:'اختر الجملة التي تُقنع طاقم السفينة.',
+  options:[
+   {t:'لأن الدورة الواحدة نحو شهر، وفي السنة نحو ١٢ شهرًا',good:true,log:'الدورة الواحدة نحو شهر والسنة نحو ١٢ شهرًا',fb:'القمر يكرر دورته كل شهر تقريبًا، ولذلك نستعمله في عدّ الأشهر.'},
+   {t:'لأن القمر يدور حول الشمس مرة كل يوم',good:false,fb:'ليس هذا ما يحدث. القمر يدور حول الأرض دورة كاملة في نحو شهر.'},
+   {t:'لأن السنة قصيرة جدًا',good:false,fb:'السنة أطول من الدورة الواحدة للقمر بكثير.'}]}
+};
+/* المهمة ٣: خطة الرحلة الليلية (متفرعة) */
+var M3={
+ a:{stem:'المهمة ٣ · الرحلة الليلية. تريد الإبحار ليلًا وتحتاج إلى ضوء القمر في الطريق.',art:artNight(),
+  text:'الليلة يرى الراصد القمر وهو <b>غير مضيء تقريبًا</b>. متى تضع موعد الإبحار؟',
+  hints:['تذكّر ما اكتشفتَه: الجزء المضيء الذي نراه يزداد تدريجيًا بعد ذلك.','كم أسبوعًا يلزم تقريبًا حتى يصير الوجه كله مضيئًا؟ دورة القمر نحو ٤ أسابيع.'],
+  options:[
+   {t:'أبحر الليلة',good:false,fb:'الليلة لن يكون في السماء قمر مضيء، فيكون الطريق مظلمًا.'},
+   {t:'أنتظر أسبوعًا واحدًا تقريبًا',good:true,log:'انتظرتُ أسبوعًا تقريبًا',fb:'بعد أسبوع يزداد المضيء حتى نصف الوجه تقريبًا، فيكفي لبعض الليل.',to:'b1'},
+   {t:'أنتظر أسبوعين تقريبًا',good:true,log:'انتظرتُ أسبوعين تقريبًا',fb:'بعد نحو أسبوعين يكون الوجه كله مضيئًا تقريبًا، أفضل ما يكون للرحلة.',to:'b2'}]},
+ b1:{stem:'مرّ أسبوع، والقمر يظهر بنصف وجهه المضيء. ماذا تقرر؟',art:artNight(),
+  text:'يضيء القمر الطريق جزءًا من الليل فقط. الرحلة تحتاج ساعات كثيرة.',
+  hints:['هل يكفي نصف الوجه للرحلة الطويلة، أم الأفضل الانتظار أكثر؟'],
+  options:[
+   {t:'أبحر الآن وأقبل بضوء أقل',good:true,log:'أبحرتُ بضوء أقل',fb:'الرحلة ممكنة، لكن الضوء أقل مما تحتاج. يمكنك أن تعيد المهمة وتجرب الانتظار أسبوعين.',to:null},
+   {t:'أعود إلى الليلة الأولى وأبدأ من جديد',good:false,fb:'لا حاجة إلى ذلك. تابع بالقرار الذي بين يديك.'},
+   {t:'أقرر أن القمر لن يضيء أكثر',good:false,fb:'سيزداد الجزء المضيء الذي نراه حتى يصير الوجه كله مضيئًا.'}]},
+ b2:{stem:'مرّ أسبوعان، والقمر يظهر بوجهه كله مضيئًا. ماذا ستتوقع بعد أسبوع آخر؟',art:artNight(),
+  text:'يسألك البحّار عن الليالي التي بعد ذلك.',
+  hints:['هل يستمر الازدياد أم يعود الجزء المضيء إلى النقصان بالترتيب نفسه؟'],
+  options:[
+   {t:'يبقى الوجه كله مضيئًا إلى الأبد',good:false,fb:'التغير مستمر مع دورة القمر.'},
+   {t:'يقل الجزء المضيء الذي نراه تدريجيًا',good:true,log:'سيقل الجزء المضيء بعد ذلك',fb:'يقل المضيء بالترتيب المعاكس حتى يعود غير مضيء تقريبًا، ثم تتكرر الدورة.',to:null},
+   {t:'يصير القمر غير مضيء فجأة',good:false,fb:'التغير تدريجي ولا يقفز.'}]}
+};
+var MISSIONS=[
+ {id:1,name:'حجم أم مسافة؟',sub:'لماذا يتساوى الحجم الظاهري تقريبًا؟',scenes:M1,start:'a'},
+ {id:2,name:'سفينتان وزمنان',sub:'الدورة الواحدة والسنة',scenes:M2,start:'a'},
+ {id:3,name:'الرحلة الليلية',sub:'قرار بمسارين محتملين',scenes:M3,start:'a'}
+];
+function stepStatus(m){
+  if(!RES||!RES.subs)return null;
+  var subs=m.id===1?['م٢-١','م٢-٢']:(m.id===2?['م٤-٢']:['م٤-١','م٤-٢']),ok=0,n=0;
+  subs.forEach(function(s){var o=RES.subs[s];if(o){ok+=o.ok;n+=o.n}});
+  return n===0?null:(ok===n?'ok':(ok===0?'low':'mid'));
+}
+function drawHome(){
+  drawTop();
+  $('homeH').textContent='أهلًا بك في عرض البحر'+(RES&&RES.name?' يا '+RES.name:'');
+  $('homeMsg').innerHTML=RES&&RES.subs?'اختبارك التشخيصي أظهر أنك تتقن أغلب مهارات الاستعداد. لذلك عندك مهمات أعمق لتختبر فيها فهمك.':'لم أجد نتيجة اختبارك على هذا الجهاز. يمكنك <a href="index.html" style="color:var(--sea);font-weight:800">إجراء الاختبار التشخيصي أولًا</a>، أو الاستمرار الآن.';
+  $('steps').innerHTML=MISSIONS.map(function(m){
+    var dn=!!S.done[m.id],g=stepStatus(m);
+    var tag=dn?'<span class="pill" style="background:var(--ink);color:var(--gold)">أنجزتها</span>':(g?'<span class="tag '+g+'">'+MZ.STATUS_LABEL[g]+'</span>':'');
+    return '<div class="stp'+(dn?' done':'')+'"><span class="n">'+ar(m.id)+'</span><span><h3>'+m.name+'</h3><small>'+m.sub+'</small></span>'+tag+'</div>';
+  }).join('');
+  var first=MISSIONS.filter(function(m){return !S.done[m.id]})[0];
+  $('startBtn').textContent=first?(Object.keys(S.done).length?'تابع المهمات':'ابدأ المهمات'):'أعد المهمات';
+  $('startBtn').onclick=function(){runMission(first?first.id:1)};
+  var ex='<h2 class="h3p">اختبار الربّان</h2><p>أربع مسائل، في كل منها تختار الإجابة ثم تبررها. إذا نجحتَ في ٣ مسائل أو أكثر فأنت جاهز لمتحف القمر.</p>';
+  if(S.exam)ex+='<p class="cap">آخر نتيجة: '+ar(S.exam.score)+' من ٤'+(S.exam.passed?' — أتقنتَ الاختبار.':'.')+'</p>';
+  ex+='<div class="next"><button class="btn gold" type="button" id="goExam">'+(S.exam?'أعد الاختبار':'ابدأ اختبار الربّان')+'</button>'+(S.exam&&S.exam.passed&&GOAL_READY?'<a class="btn ghost" href="'+GOAL_URL+'">أبحر إلى متحف القمر</a>':'')+'</div>';
+  $('examCard').innerHTML=ex;$('goExam').onclick=startExam;
+  show('vHome');
+}
+$('backHome').onclick=drawHome;$('exitExam').onclick=drawHome;
+function runMission(id){
+  var m=MISSIONS.filter(function(x){return x.id===id})[0];
+  show('vRound');dotsFor($('dots'),MISSIONS.length,id-1);
+  runScenario($('roundHost'),'المهمة '+ar(id)+' من '+ar(MISSIONS.length)+' · '+m.name,m.scenes,m.start,function(){
+    S.done[id]=true;save();
+    if(id<MISSIONS.length)runMission(id+1);else finishAll();
+  });
+}
+function finishAll(){
+  dotsFor($('dots'),MISSIONS.length,MISSIONS.length);
+  $('roundHost').innerHTML='<section class="panel" aria-live="polite"><h2 class="h3p">أنهيتَ مهمات الربّان!</h2><p>اكتشفتَ أن الحجم الظاهري لا يكفي للحكم على الحجم الحقيقي، وأن دورة القمر تقارب شهرًا وتتكرر نحو ١٢ مرة في السنة، وأن الجزء المضيء الذي نراه يزداد ثم يقل بالتدريج.</p><div class="next"><button class="btn gold" type="button" id="toExam">ابدأ اختبار الربّان</button><button class="btn ghost" type="button" id="toHome">إلى المهمات</button></div></section>';
+  $('toExam').onclick=startExam;$('toHome').onclick=drawHome;
+}
+
+/* ---------- اختبار الربّان: ٤ مسائل (إجابة + تبرير) ---------- */
+var EXAM=[
+ {m:1,stem:'تبدو الشمس والقمر في السماء بحجم متقارب. أيهما أكبر في الحقيقة؟',art:artSize(),
+  a:{options:['الشمس أكبر بكثير','القمر أكبر بكثير','هما متساويان في الحجم'],answer:0,wrong:{1:'القمر أصغر من الشمس بكثير.',2:'الحجم الظاهري المتقارب لا يعني تساوي الحجم الحقيقي.'}},
+  j:{stem:'ما التبرير الصحيح؟',options:['لأن الشمس أبعد منا بكثير، فيبدو الكبير البعيد قريبًا من حجم الصغير القريب','لأن القمر يضيء أكثر من الشمس','لأن الشمس تغيّر حجمها كل يوم'],answer:0,wrong:{1:'الإضاءة لا علاقة لها بالحجم.',2:'حجم الشمس لا يتغير يوميًا.'}}},
+ {m:2,stem:'كم دورة كاملة للقمر تقريبًا تتكرر في سنة؟',art:artTime(),
+  a:{options:['نحو ١٢ دورة','دورة واحدة','نحو ٣٦٥ دورة'],answer:0,wrong:{1:'دورة القمر الواحدة نحو شهر فقط.',2:'٣٦٥ هو عدد الأيام وليس عدد الدورات.'}},
+  j:{stem:'ما التبرير الصحيح؟',options:['السنة ٣٦٥ يومًا والدورة الواحدة نحو ٢٩ يومًا ونصف، فتتسع نحو ١٢ دورة','لأن القمر يدور حول الشمس كل يوم','لأن السنة أقصر من الدورة الواحدة'],answer:0,wrong:{1:'القمر يدور حول الأرض ولا يدور حول الشمس كل يوم.',2:'السنة أطول من الدورة الواحدة للقمر بكثير.'}}},
+ {m:3,stem:'يرى الراصد الليلة القمر غير مضيء تقريبًا. تريد رحلة يكون فيها ضوء القمر أكثر ما يمكن. متى تبحر؟',art:artNight(),
+  a:{options:['بعد نحو أسبوعين','الليلة','بعد يوم واحد'],answer:0,wrong:{1:'الليلة لا يظهر ضوء كافٍ.',2:'بعد يوم واحد يكون الجزء المضيء قليلًا جدًا.'}},
+  j:{stem:'ما التبرير الصحيح؟',options:['لأن الجزء المضيء الذي نراه يزداد تدريجيًا خلال نحو أسبوعين حتى يصير الوجه كله مضيئًا','لأن القمر يشتعل بعد أسبوعين','لأن الليل يطول بعد أسبوعين'],answer:0,wrong:{1:'القمر لا يشتعل، بل يعكس ضوء الشمس.',2:'طول الليل لا يفسّر ازدياد الجزء المضيء.'}}},
+ {m:3,stem:'نصف القمر مضيء دائمًا، فلماذا لا نراه كله مضيئًا كل ليلة؟',
+  a:{options:['لأننا نرى منه جزءًا مختلفًا من نصفه المضيء كلما تغير موضعه','لأن القمر يطفئ ضوءه أحيانًا','لأن الأرض تمنع الضوء دائمًا'],answer:0,wrong:{1:'القمر لا يطفئ ضوءه، وإنما يعكس ضوء الشمس.',2:'ظل الأرض ليس هو سبب التغير الشهري المعتاد.'}},
+  j:{stem:'ما التبرير الصحيح؟',options:['القمر يدور حول الأرض فيتغير موضعه بالنسبة إلينا وإلى الشمس','القمر يتحرك بعيدًا عن الأرض كل ليلة ثم يعود','الشمس تغيّر مكانها كل ليلة'],answer:0,wrong:{1:'المسافة بين القمر والأرض لا تتغير هذا التغير الكبير في كل ليلة.',2:'مكان الشمس في هذه المقارنة ثابت.'}}}
+];
+function shuf(q){
+  var order=MZ.shuffle(q.options.map(function(_,i){return i})),w={};
+  Object.keys(q.wrong||{}).forEach(function(k){w[order.indexOf(+k)]=q.wrong[k]});
+  return {options:order.map(function(i){return q.options[i]}),answer:order.indexOf(q.answer),wrong:w};
+}
+function startExam(){
+  var idx=0,score=0,missed=[];show('vExam');
+  function step(){
+    dotsFor($('exDots'),EXAM.length,idx);
+    if(idx>=EXAM.length)return end();
+    var it=EXAM[idx],a=shuf(it.a),j=shuf(it.j),tag='المسألة '+ar(idx+1)+' من '+ar(EXAM.length);
+    MZ.choose($('examHost'),{tag:tag+' · الإجابة',stem:it.stem,art:it.art,options:a.options,answer:a.answer,wrong:a.wrong,explain:'',exam:true,nextLabel:'الآن: التبرير'},function(r1){
+      MZ.choose($('examHost'),{tag:tag+' · التبرير',stem:it.j.stem+'<br><small>'+it.stem+'</small>',options:j.options,answer:j.answer,wrong:j.wrong,explain:'',exam:true,nextLabel:idx===EXAM.length-1?'اعرض نتيجتي':'المسألة التالية'},function(r2){
+        if(r1.correct&&r2.correct)score++;else missed.push(it);
+        idx++;step();
+      });
+    });
+    var sh=$('examHost').querySelector('.stem');if(sh)sh.focus({preventScroll:true});
+  }
+  function end(){
+    var passed=score>=3;
+    S.exam={score:score,passed:passed||!!(S.exam&&S.exam.passed),at:Date.now(),missed:missed.map(function(m){return m.m})};save();
+    var h='<section class="panel" aria-live="polite"><h2 class="h3p">نتيجة اختبار الربّان</h2><div class="scorebig">'+ar(score)+' <small style="font-size:26px;color:var(--ink-soft)">من ٤</small></div>';
+    h+='<p class="muted" style="margin-top:6px">تُحسب المسألة صحيحة إذا صحّت الإجابة والتبرير معًا.</p>';
+    if(passed){
+      h+='<p style="margin-top:8px"><b>أحسنت أيها الربّان!</b> نلتَ شارة «ربّان عرض البحر».</p>';
+      h+='<div class="next">'+(GOAL_READY?'<a class="btn gold" href="'+GOAL_URL+'">أبحر إلى متحف القمر المعزز</a>':'<button class="btn gold" type="button" disabled aria-disabled="true">متحف القمر المعزز (قيد الإعداد)</button>')+'<button class="btn ghost" type="button" id="exHome">إلى المهمات</button></div>';
+      if(!GOAL_READY)h+='<p class="muted" style="font-size:15.5px;margin-top:8px">نشاط متحف القمر يُضاف قريبًا في الكتاب الإلكتروني.</p>';
+    }else{
+      h+='<p style="margin-top:8px"><b>اقتربتَ!</b> نحتاج ٣ مسائل صحيحة على الأقل. راجع المهمة المناسبة:</p><div class="missed">';
+      var seen={};missed.forEach(function(m){if(seen[m.m])return;seen[m.m]=1;h+='<button class="btn ghost" type="button" data-m="'+m.m+'">راجع المهمة '+ar(m.m)+': '+MISSIONS[m.m-1].name+'</button>'});
+      h+='</div><div class="next"><button class="btn gold" type="button" id="exAgain">أعد الاختبار بعد المراجعة</button><button class="btn ghost" type="button" id="exHome">إلى المهمات</button></div>';
+    }
+    h+='</section>';$('examHost').innerHTML=h;dotsFor($('exDots'),EXAM.length,EXAM.length);
+    var eh=$('exHome');if(eh)eh.onclick=drawHome;var ea=$('exAgain');if(ea)ea.onclick=startExam;
+    $('examHost').querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){runMission(+b.dataset.m)}});
+  }
+  step();
+}
+MZ._dbg={MISSIONS:MISSIONS,EXAM:EXAM};
+drawHome();
+})();
+</script>
+</body>
+</html>
