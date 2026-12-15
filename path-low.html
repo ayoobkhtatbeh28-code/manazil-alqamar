@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المرفأ — المسار الأول | منازل القمر</title>
+<meta name="description" content="المسار الأول من درس أطوار القمر لتلاميذ الصف الثالث: لعبة بأربع محطات (الضوء، الشمس والأرض والقمر، الدوران والمواقع، الأنماط والزمن) بلآلئ وتلميحات متدرجة، ثم اختبار الإبحار.">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+.intro p+p{margin-top:8px}
+.who{font-family:var(--f-display);font-size:clamp(26px,7vw,34px);line-height:1.25;color:var(--pearl)}
+.crumb{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.crumb .btn{min-height:44px;padding:4px 16px;font-size:16px}
+.dots{display:flex;gap:6px;margin-inline-start:auto}
+.dots i{width:14px;height:14px;border-radius:50%;background:#27466F;display:block}
+.dots i.on{background:var(--gold)}
+.dots i.cur{background:var(--pearl);box-shadow:0 0 0 3px var(--gold)}
+.scorebig{font-family:var(--f-display);font-size:64px;line-height:1;color:var(--ink)}
+.missed{display:grid;gap:8px;margin-top:10px}
+.missed .btn{justify-content:flex-start;font-size:17px;min-height:48px}
+.cap{font-weight:700;font-size:17px;margin:4px 2px 8px;color:var(--ink)}
+.spot{cursor:pointer}
+.spot:hover circle,.spot:focus circle{fill:#FFE9A0}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true" id="sky"></div>
+<div id="seaHost"></div>
+<main class="app" id="app">
+  <header class="top" id="top"></header>
+
+  <!-- الرئيسية: المحطات -->
+  <section id="vHome" class="stack" aria-labelledby="homeH">
+    <div class="panel intro">
+      <h1 class="who" id="homeH" style="color:var(--ink)"></h1>
+      <p id="homeMsg"></p>
+      <p class="muted" style="font-size:16px">لا يوجد وقت محدد ولا خسارة نقاط. التلميحات متاحة دائمًا، وكلما احتجتَ إلى تلميح أقل حصلتَ على لآلئ أكثر.</p>
+    </div>
+    <div class="panel"><h2 class="h3p">محطات الميناء</h2><div class="stations" id="stations"></div></div>
+    <div class="panel"><h2 class="h3p">شاراتك</h2><div class="badges" id="badges"></div></div>
+    <div class="panel" id="examCard"></div>
+  </section>
+
+  <!-- الجولات -->
+  <section id="vRound" hidden aria-label="جولة المحطة">
+    <div class="crumb"><button class="btn ghost-light" type="button" id="backHome">المحطات</button><div class="dots" id="dots" aria-hidden="true"></div></div>
+    <div id="roundHost"></div>
+  </section>
+
+  <!-- اختبار الإبحار -->
+  <section id="vExam" hidden aria-label="اختبار الإبحار">
+    <div class="crumb"><button class="btn ghost-light" type="button" id="exitExam">المحطات</button><div class="dots" id="exDots" aria-hidden="true"></div></div>
+    <div id="examHost"></div>
+  </section>
+
+  <div id="navHost"></div>
+</main>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script src="assets/common.js"></script>
+<script>
+(function(){
+var $=MZ.$,ar=MZ.ar,esc=MZ.esc,C=MZ.C;
+MZ.sky();$('seaHost').innerHTML=MZ.SEA;$('navHost').innerHTML=MZ.nav('low');
+var KEY='manazil.low.v1',GOAL_READY=false,GOAL_URL='goal.html';
+var RES=MZ.result(),GS=MZ.groupStatus(RES);
+var S=MZ.get(KEY,{pearls:{},done:{},exam:null});
+function save(){MZ.set(KEY,S)}
+function totalPearls(){var t=0;Object.keys(S.pearls).forEach(function(k){t+=S.pearls[k]});return t}
+function drawTop(){
+  $('top').innerHTML=MZ.LOGO+'<div><div class="t1">المرفأ</div><div class="t2">المسار الأول · رحلة النوخذة الصغير</div></div><span class="grow"></span><span class="hud" title="لآلئك">'+MZ.pearl(true,22)+'<span>'+ar(totalPearls())+'</span></span>';
+}
+
+/* ---------- أيقونات المحطات ---------- */
+var ICON={
+ 1:'<svg viewBox="0 0 40 40"><path d="M13 12h14l3 6v10H10V18z" fill="#E8B54B"/><rect x="14" y="6" width="12" height="6" rx="2" fill="#8F5F0E"/><circle cx="20" cy="23" r="5" fill="#FFF6C8"/></svg>',
+ 2:'<svg viewBox="0 0 40 40"><circle cx="14" cy="14" r="8" fill="#FFD25A"/><circle cx="26" cy="26" r="9" fill="#4FA3D1"/><path d="M22 22q4-3 7 1" stroke="#4FA36B" stroke-width="3" fill="none"/></svg>',
+ 3:'<svg viewBox="0 0 40 40"><path d="M5 25h30q-3 9-10 9H15q-7 0-10-9z" fill="#E8B54B"/><path d="M21 23V6q10 6 12 17z" fill="#F2F5F3"/><rect x="19" y="5" width="2" height="19" fill="#8F5F0E"/></svg>',
+ 4:'<svg viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="26" rx="4" fill="#F2F5F3"/><rect x="6" y="8" width="28" height="8" rx="4" fill="#E0705C"/><path d="M12 22h4M18 22h4M24 22h4M12 28h4M18 28h4" stroke="#0E1C3A" stroke-width="3" stroke-linecap="round"/></svg>'
+};
+function badgeSvg(id){return ICON[id]||'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#E8B54B"/><path d="M13 21l5 5 9-11" stroke="#0E1C3A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+
+/* ---------- رسوم الجولات ---------- */
+function spotArt(boat,start){
+  var s='<circle cx="180" cy="118" r="88" fill="none" stroke="#6FA5C6" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>';
+  s+='<circle cx="180" cy="118" r="36" fill="#E7CF8F" stroke="#B89642" stroke-width="3"/>';
+  s+='<path d="M180 118V92" stroke="#7A5A22" stroke-width="5" stroke-linecap="round"/><path d="M180 92q-18-4-26 6M180 92q18-4 26 6M180 92q-10-14-24-14M180 92q10-14 24-14" stroke="#3F9A5B" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  s+=MZ.txt(180,152,'جزيرة',{s:13,c:'#5B3B00'});
+  /* أنت */
+  s+='<g stroke="#0E1C3A" stroke-width="4" stroke-linecap="round" fill="none"><circle cx="180" cy="262" r="8" fill="#F6D7B8" stroke-width="2.5"/><path d="M180 270v16M170 276l10-3 10 3M180 286l-7 12M180 286l7 12"/></g>';
+  s+='<path d="M180 250V226" stroke="#6FA5C6" stroke-width="3" stroke-linecap="round"/><path d="M172 232l8-10 8 10" stroke="#6FA5C6" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  s+=MZ.txt(228,268,'أنت هنا، تنظر نحو الجزيرة',{s:13,a:'start'});
+  var pos={top:[180,30],bottom:[180,206],left:[92,118],right:[268,118]};
+  function boatAt(p,fill){var x=p[0],y=p[1];return '<g transform="translate('+x+' '+y+')"><path d="M-20 4H20Q16 16 8 16H-8Q-16 16-20 4Z" fill="'+(fill||'#E8B54B')+'" stroke="#0E1C3A" stroke-width="2.5"/><path d="M2 2V-26Q16-18 18 2Z" fill="#F2F5F3" stroke="#0E1C3A" stroke-width="2"/><rect x="0" y="-28" width="3" height="32" fill="#8F5F0E"/></g>'}
+  if(boat)s+=boatAt(pos[boat]);
+  if(start){s+='<g opacity=".95">'+boatAt(pos[start],'#CFE0EC')+'</g>'+MZ.txt(pos[start][0],pos[start][1]+34,'بداية',{s:13})}
+  return {svg:'<svg viewBox="0 0 360 310" role="img" aria-label="مخطط الجزيرة من الأعلى وأنت واقف أسفلها" style="direction:ltr" font-family="Cairo,Tahoma,sans-serif">'+s+'</svg>',pos:pos,boatAt:boatAt,base:s};
+}
+function shapesRow(seq,label){
+  var s='',x=40;
+  seq.forEach(function(k){
+    if(k==='?')s+='<rect x="'+(x-22)+'" y="48" width="44" height="44" rx="10" fill="#fff" stroke="#8F5F0E" stroke-width="3" stroke-dasharray="5 5"/>'+MZ.txt(x,80,'؟',{s:30,c:'#8F5F0E'});
+    else s+=MZ.shape(k,x,70,20,k==='c'?C.coral:(k==='t'?C.gold:C.sea));
+    x+=56;
+  });
+  return MZ.svg('0 0 360 140',s,label);
+}
+
+/* ---------- الجولات المخصصة ---------- */
+/* ١) استكشاف المصباح والكرة */
+function exploreRound(host,r,done){
+  var c=MZ.card(host,{tag:r.tag,stem:r.stem});
+  var stage=MZ.el('div','stage');c.appendChild(stage);
+  var cx=180,cy=124,R=88,rad=40;
+  stage.innerHTML='<svg viewBox="0 0 360 250" role="img" aria-label="كرة ومصباح يمكن تحريكه حولها" style="direction:ltr;touch-action:none" font-family="Cairo,Tahoma,sans-serif">'
+   +'<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#4C79A8" stroke-width="2" stroke-dasharray="3 8"/>'
+   +'<g id="rays"></g><circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="#2A3B5C" stroke="#9BD8D6" stroke-width="2"/>'
+   +'<path id="lit" fill="#FBE9A8"/><circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="#9BD8D6" stroke-width="2"/>'
+   +'<g id="lamp" style="cursor:grab"><circle r="28" fill="#FFD25A" opacity=".22"/><circle r="17" fill="#FFD25A" stroke="#C78F1E" stroke-width="2.5"/><rect x="-7" y="16" width="14" height="9" rx="2" fill="#8895A6"/></g></svg>';
+  var svg=stage.firstChild,lamp=svg.querySelector('#lamp'),lit=svg.querySelector('#lit'),rays=svg.querySelector('#rays');
+  var cap=MZ.el('p','cap','اسحب المصباح بإصبعك حول الكرة.');c.appendChild(cap);
+  var seen={},th=Math.PI,btnHost=MZ.el('div','next');c.appendChild(btnHost);
+  function draw(t){
+    th=t;var lx=cx+R*Math.cos(t),ly=cy+R*Math.sin(t);
+    lamp.setAttribute('transform','translate('+lx.toFixed(1)+' '+ly.toFixed(1)+')');
+    var p1=[cx+rad*Math.cos(t+Math.PI/2),cy+rad*Math.sin(t+Math.PI/2)],p2=[cx+rad*Math.cos(t-Math.PI/2),cy+rad*Math.sin(t-Math.PI/2)];
+    lit.setAttribute('d','M'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' A'+rad+' '+rad+' 0 0 0 '+p2[0].toFixed(1)+' '+p2[1].toFixed(1)+' Z');
+    var h='',ux=-Math.cos(t),uy=-Math.sin(t),px=-uy,py=ux;
+    [-14,0,14].forEach(function(o){
+      var sx=lx+ux*30+px*o,sy=ly+uy*30+py*o,ex=cx-ux*(rad+6)+px*o*0.6,ey=cy-uy*(rad+6)+py*o*0.6;
+      h+='<path d="M'+sx.toFixed(1)+' '+sy.toFixed(1)+' L'+ex.toFixed(1)+' '+ey.toFixed(1)+'" stroke="#F0B72F" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>';
+    });
+    rays.innerHTML=h;
+    var d=((t*180/Math.PI)%360+360)%360,sec=(d<45||d>=315)?'r':(d<135?'b':(d<225?'l':'t'));
+    seen[sec]=1;
+    var n=Object.keys(seen).length;
+    cap.textContent=n<3?'حرّك المصباح إلى جهات مختلفة: يمين، يسار، فوق، تحت.':'لاحظتَ جيدًا: الجزء الذي يواجه المصباح مضيء، والجزء البعيد عنه مظلم.';
+    if(n>=3&&!btnHost.firstChild){var b=MZ.el('button','btn gold','لاحظتُ، أكمل');b.type='button';b.addEventListener('click',function(){MZ.choose(host,r.q,done)});btnHost.appendChild(b)}
+  }
+  function toAngle(e){
+    var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var m=svg.getScreenCTM();if(!m)return;
+    var p=pt.matrixTransform(m.inverse());draw(Math.atan2(p.y-cy,p.x-cx));
+  }
+  var drag=false;
+  svg.addEventListener('pointerdown',function(e){drag=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}toAngle(e)});
+  svg.addEventListener('pointermove',function(e){if(drag)toAngle(e)});
+  svg.addEventListener('pointerup',function(){drag=false});
+  svg.addEventListener('pointercancel',function(){drag=false});
+  /* لوحة المفاتيح */
+  var kb=MZ.el('div','ctrl');var l1=MZ.el('button','btn ghost','حرّك المصباح ↻');l1.type='button';var l2=MZ.el('button','btn ghost','↺ حرّك المصباح');l2.type='button';
+  l1.addEventListener('click',function(){draw(th+Math.PI/6)});l2.addEventListener('click',function(){draw(th-Math.PI/6)});
+  kb.appendChild(l2);kb.appendChild(l1);c.insertBefore(kb,btnHost);
+  draw(Math.PI);seen={l:1};
+}
+
+/* ٢) أدر الأرض: ليل ونهار */
+function spinRound(host,r,done){
+  var c=MZ.card(host,{tag:r.tag,stem:r.stem});
+  var stage=MZ.el('div','stage');c.appendChild(stage);
+  var ex=250,ey=112,er=60;
+  stage.innerHTML='<svg viewBox="0 0 360 230" role="img" aria-label="الشمس على اليسار والأرض على اليمين وعليها طفل" style="direction:ltr" font-family="Cairo,Tahoma,sans-serif">'
+   +'<g><circle cx="62" cy="112" r="38" fill="#FFD25A" stroke="#E0A52A" stroke-width="3"/>'+[0,45,90,135,180,225,270,315].map(function(a){var x=62+Math.cos(a*Math.PI/180)*46,y=112+Math.sin(a*Math.PI/180)*46,x2=62+Math.cos(a*Math.PI/180)*58,y2=112+Math.sin(a*Math.PI/180)*58;return '<path d="M'+x.toFixed(0)+' '+y.toFixed(0)+' L'+x2.toFixed(0)+' '+y2.toFixed(0)+'" stroke="#FFD25A" stroke-width="5" stroke-linecap="round"/>'}).join('')+'</g>'
+   +[-34,0,34].map(function(o){return '<path d="M128 '+(112+o)+' H176" stroke="#F0B72F" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>'}).join('')
+   +'<circle cx="'+ex+'" cy="'+ey+'" r="'+er+'" fill="#2E7DB5" stroke="#9BD8D6" stroke-width="2"/>'
+   +'<g id="earthrot"><path d="M'+(ex-30)+' '+(ey-30)+'q18-12 34 2q8 14-10 22q-18 4-24-24z" fill="#4FA36B"/><path d="M'+(ex+6)+' '+(ey+22)+'q16-6 28 4q2 14-14 16q-18-2-14-20z" fill="#4FA36B"/><path d="M'+(ex-44)+' '+(ey+6)+'q10-6 16 4q-2 10-12 8z" fill="#4FA36B"/>'
+   +'<g id="kid" stroke="#F2F5F3" stroke-width="4" stroke-linecap="round" fill="none"><path d="M'+(ex+er)+' '+ey+' H'+(ex+er+22)+' M'+(ex+er+13)+' '+(ey-8)+' V'+(ey+8)+' M'+(ex+er)+' '+(ey-6)+' L'+(ex+er+7)+' '+ey+' L'+(ex+er)+' '+(ey+6)+'"/><circle cx="'+(ex+er+30)+'" cy="'+ey+'" r="8" fill="#F6D7B8" stroke-width="3"/></g></g>'
+   +'<path d="M'+ex+' '+(ey-er)+' A'+er+' '+er+' 0 0 1 '+ex+' '+(ey+er)+' Z" fill="#071329" opacity=".6"/>'
+   +MZ.txt(ex-28,ey+er+30,'نهار',{s:15,c:'#FFD25A'})+MZ.txt(ex+34,ey+er+30,'ليل',{s:15,c:'#9BD8D6'})
+   +'</svg>';
+  var svg=stage.firstChild,rot=svg.querySelector('#earthrot');
+  var ctrl=MZ.el('div','ctrl','<label for="spinR">أدر الأرض:</label>');
+  var rng=MZ.el('input');rng.type='range';rng.min=0;rng.max=360;rng.step=1;rng.value=180;rng.id='spinR';rng.setAttribute('aria-label','أدر الأرض');
+  ctrl.appendChild(rng);c.appendChild(ctrl);
+  function setPhi(v){rot.setAttribute('transform','rotate('+v+' '+ex+' '+ey+')')}
+  rng.addEventListener('input',function(){setPhi(+rng.value)});setPhi(180);
+  var tasks=[{want:'night',txt:'أدر الأرض حتى يصبح الطفل في <b>الليل</b>، ثم اضغط «تحقق».'},{want:'day',txt:'أحسنت. الآن أدر الأرض حتى يصبح الطفل في <b>النهار</b>، ثم اضغط «تحقق».'}];
+  var ti=0,mistakes=0;
+  var cap=MZ.el('p','cap');cap.innerHTML=tasks[0].txt;c.appendChild(cap);
+  var H=MZ.hintUI(c,r.hints);
+  var bar=MZ.el('div','next');var chk=MZ.el('button','btn gold','تحقق');chk.type='button';bar.appendChild(chk);c.appendChild(bar);
+  chk.addEventListener('click',function(){
+    var phi=(+rng.value)*Math.PI/180,k=Math.cos(phi),want=tasks[ti].want;
+    var isNight=k>0.25,isDay=k<-0.25;
+    if(!isNight&&!isDay){mistakes++;MZ.feedback(c,'info','الطفل عند الحدّ بين الضوء والظل (وقت الشروق أو الغروب). أدر الأرض أكثر حتى يصير في جهة واضحة.');return}
+    if((want==='night'&&isNight)||(want==='day'&&isDay)){
+      ti++;
+      if(ti<tasks.length){MZ.feedback(c,'ok','<b>صحيح!</b> الجهة المظلمة من الأرض هي الجهة البعيدة عن الشمس، وفيها ليل.');cap.innerHTML=tasks[ti].txt;}
+      else{
+        var pearls=MZ.pearlsFor(H.count(),mistakes);H.hide();chk.disabled=true;rng.disabled=true;
+        MZ.feedback(c,'ok','<b>أحسنت!</b> الجهة التي تواجه الشمس نهار، والجهة البعيدة عنها ليل. والأرض تدور حول نفسها دورة كاملة كل ٢٤ ساعة تقريبًا، فيتعاقب الليل والنهار.<br>لآلئك في هذه الجولة: '+MZ.pearls(pearls,3));
+        MZ.nextBtn(c,r.nextLabel,function(){done({correct:true,pearls:pearls,hints:H.count(),mistakes:mistakes})});
+      }
+    }else{
+      mistakes++;var more=H.reveal();
+      MZ.feedback(c,'no','<b>ليس بعد.</b> '+(want==='night'?'الطفل ما زال في الجهة المضيئة (النهار).':'الطفل ما زال في الجهة المظلمة (الليل).')+(more?' ظهر تلميح جديد.':''));
+    }
+  });
+}
+
+/* ٣) ضع السفينة في الموضع المطلوب */
+function spotRound(host,r,done){
+  var c=MZ.card(host,{tag:r.tag,stem:r.stem});
+  var art=spotArt(null,r.start||null);
+  var stage=MZ.el('div','art');c.appendChild(stage);
+  function render(boat){
+    var a=spotArt(boat,r.start||null),s=a.base;
+    if(boat)s=s;
+    var inner=a.svg;
+    stage.innerHTML=inner;
+    if(!boat){
+      var svg=stage.firstChild,ns='http://www.w3.org/2000/svg';
+      var names={top:'أعلى الجزيرة',bottom:'أسفل الجزيرة',left:'يسار الجزيرة',right:'يمين الجزيرة'};
+      Object.keys(a.pos).forEach(function(k){
+        if(r.start===k)return;
+        var g=document.createElementNS(ns,'g');g.setAttribute('class','spot');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label','ضع السفينة هنا: '+names[k]);
+        g.innerHTML='<circle cx="'+a.pos[k][0]+'" cy="'+(a.pos[k][1]+4)+'" r="26" fill="#fff" fill-opacity=".55" stroke="#1B5E7B" stroke-width="3" stroke-dasharray="5 4"/>';
+        g.addEventListener('click',function(){pick(k)});
+        g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(k)}});
+        svg.appendChild(g);
+      });
+    }
+  }
+  var mistakes=0,locked=false;
+  render(null);
+  c.appendChild(MZ.el('p','cap','انقر على المكان الذي تضع فيه السفينة.'));
+  var H=MZ.hintUI(c,r.hints);
+  function pick(k){
+    if(locked)return;
+    if(k===r.target){
+      locked=true;render(k);var pearls=MZ.pearlsFor(H.count(),mistakes);H.hide();
+      MZ.feedback(c,'ok','<b>أحسنت!</b> '+r.explain+'<br>لآلئك في هذه الجولة: '+MZ.pearls(pearls,3));
+      MZ.nextBtn(c,r.nextLabel,function(){done({correct:true,pearls:pearls,hints:H.count(),mistakes:mistakes})});
+    }else{
+      mistakes++;var more=H.reveal();
+      MZ.feedback(c,'no','<b>ليس هذا المكان.</b> '+(r.wrong?r.wrong[k]||'':'')+(more?' ظهر تلميح جديد.':' حاول مرة أخرى.'));
+    }
+  }
+}
+
+/* ---------- المحطات ---------- */
+var ST=[
+{id:1,g:'م١',name:'فانوس المرفأ',sub:'الضوء: من يُضيء ومن يعكس',rounds:[
+ {type:'sort',stem:'ضع كل شيء في السلة المناسبة: هل يُضيء بنفسه، أم نراه لأنه يعكس ضوءًا يصل إليه؟',
+  bins:[{id:'self',label:'يُضيء بنفسه'},{id:'refl',label:'يعكس الضوء'}],
+  items:[{id:'a',label:'الشمس',bin:'self',why:'الشمس ترسل الضوء بنفسها.',hintWrong:'الشمس تعطينا الضوء من نفسها.'},
+         {id:'b',label:'مصباح مضاء',bin:'self',why:'المصباح المضاء يصنع الضوء.',hintWrong:'المصباح المضاء ينير بنفسه.'},
+         {id:'c',label:'القمر',bin:'refl',why:'القمر لا يضيء بنفسه، بل يعكس ضوء الشمس.',hintWrong:'القمر يعكس ضوء الشمس.'},
+         {id:'d',label:'مرآة',bin:'refl',why:'المرآة ترد الضوء الذي يصل إليها.',hintWrong:'المرآة تحتاج إلى ضوء يصل إليها.'},
+         {id:'e',label:'كتاب',bin:'refl',why:'نرى الكتاب لأن الضوء يرتد عنه.',hintWrong:'الكتاب لا يصنع ضوءًا.'},
+         {id:'f',label:'كرة',bin:'refl',why:'نرى الكرة لأن الضوء يرتد عنها.',hintWrong:'الكرة لا تصنع ضوءًا.'}],
+  hints:['اسأل نفسك: هل يصنع هذا الشيء الضوء بنفسه، أم يحتاج إلى ضوء يصل إليه؟','في غرفة مظلمة لا نرى الكتاب حتى نشعل المصباح. أما المصباح المضاء فنراه وحده.','يُضيء بنفسه: الشمس والمصباح المضاء. وكل الباقي نراه لأن الضوء يرتد عنه إلى أعيننا.'],
+  explain:'الشمس والمصباح يُضيئان بأنفسهما. أما القمر والمرآة والكتاب والكرة فنراها لأن الضوء يصل إليها ثم يرتد إلى أعيننا.'},
+ {type:'explore',stem:'حرّك المصباح حول الكرة، وانظر أي جزء منها يصبح مضيئًا.',
+  q:{stem:'الجزء المضيء من الكرة هو:',options:['الجزء المواجه للمصباح','الجزء البعيد عن المصباح','الكرة كلها دائمًا','لا جزء منها'],answer:0,
+     hints:['تذكّر ما رأيتَه وأنت تحرّك المصباح: أين كان الضوء على الكرة؟','الضوء يصل أولًا إلى الجزء الأقرب إلى المصباح.'],
+     explain:'الجزء الذي يواجه المصباح يصله الضوء فيضيء، والجزء البعيد عنه يبقى مظلمًا.'}},
+ {type:'choose',stem:'وُضع مصباح مضاء على يمين الكرة. أي جزء من الكرة يكون مضيئًا؟',art:MZ.lampBall('right','مصباح على يمين كرة'),
+  options:['الجهة اليسرى','الجهة اليمنى','الكرة كلها','لا شيء منها'],answer:1,wrong:{0:'ذلك هو الجزء البعيد عن المصباح.'},
+  hints:['انظر إلى مكان المصباح. الضوء يخرج منه نحو الكرة.','الجزء المواجه للمصباح هو الذي يستقبل الضوء.'],
+  explain:'المصباح على اليمين، فيضيء الجزء الأيمن المواجه له، ويبقى الجزء الأيسر مظلمًا.'},
+ {type:'choose',stem:'وُضع المصباح فوق الكرة. أي جزء منها يكون مضيئًا؟',art:MZ.lampBall('top','مصباح فوق كرة'),
+  options:['الجزء السفلي','الجزء العلوي','الجهة اليمنى','الكرة كلها'],answer:1,wrong:{0:'ذلك هو الجزء البعيد عن المصباح.'},
+  hints:['أين المصباح؟ فوق الكرة.','الجزء المواجه للمصباح يضيء.'],
+  explain:'المصباح فوق الكرة، فيضيء الجزء العلوي المواجه له.'}
+]},
+{id:2,g:'م٢',name:'سماء الميناء',sub:'الشمس والأرض والقمر والليل والنهار',rounds:[
+ {type:'choose',stem:'ما الجرم الذي يعطينا الضوء والحرارة في النهار؟',options:['القمر','الشمس','الأرض','الغيمة'],answer:1,
+  hints:['فكّر: ما الذي نراه في السماء في النهار ويُدفئنا؟','إنه كرة كبيرة مضيئة تشرق صباحًا وتغرب مساءً.'],explain:'الشمس هي مصدر الضوء والحرارة لنا.'},
+ {type:'sort',stem:'طابق كل جرم بما يفعله.',
+  bins:[{id:'sun',label:'يعطينا الضوء والحرارة'},{id:'earth',label:'المكان الذي نعيش عليه'},{id:'moon',label:'يدور حول الأرض'}],
+  items:[{id:'a',label:'الشمس',bin:'sun',why:'الشمس تعطينا الضوء والحرارة.',hintWrong:'فكّر: من يُدفئنا؟'},
+         {id:'b',label:'الأرض',bin:'earth',why:'نعيش على الأرض.',hintWrong:'فكّر: على أي جرم نسير ونلعب؟'},
+         {id:'c',label:'القمر',bin:'moon',why:'القمر تابع يدور حول الأرض.',hintWrong:'فكّر: أي جرم يدور حول الأرض؟'}],
+  hints:['الشمس نجمة تعطينا الضوء. والأرض بيتنا.','القمر أصغر منا ويدور حولنا.'],explain:'الشمس تعطينا الضوء والحرارة، ونحن نعيش على الأرض، والقمر يدور حولها.'},
+ {type:'spin',stem:'الشمس تضيء نصف الأرض فقط. هذا الطفل يقف على سطح الأرض. أدر الأرض بالمنزلق وانظر ماذا يحدث له.',
+  hints:['الجهة التي تواجه الشمس مضيئة، والجهة البعيدة عنها مظلمة.','الطفل يدور مع الأرض. حرّك المنزلق ببطء.']},
+ {type:'choose',stem:'لماذا يتعاقب الليل والنهار على الأرض؟',options:['لأن القمر يغطي الشمس','لأن الأرض تدور حول نفسها','لأن الشمس تنطفئ في الليل','لأن الغيوم تحجب الضوء'],answer:1,
+  hints:['تذكّر ما فعلتَه في اللعبة السابقة: ماذا كنتَ تحرّك؟','المكان المواجه للشمس نهار، والبعيد عنها ليل. فماذا يغيّر المواجهة؟'],
+  explain:'الأرض تدور حول نفسها دورة كاملة كل ٢٤ ساعة تقريبًا، فيتبدل الوجه المواجه للشمس. ونحن نرى الشمس كأنها تتحرك في السماء، لكن الذي يدور هو الأرض.'}
+]},
+{id:3,g:'م٣',name:'دورة السفينة',sub:'الدوران حول جسم وألفاظ الموقع',rounds:[
+ {type:'spot',stem:'ضع السفينة <b>خلف</b> الجزيرة. (أنت تقف في الأسفل وتنظر نحو الجزيرة.)',target:'top',
+  wrong:{bottom:'هذا أمام الجزيرة، أي بينك وبينها.',left:'هذا يسار الجزيرة.',right:'هذا يمين الجزيرة.'},
+  hints:['أنت تقف في الأسفل وتنظر إلى الجزيرة. «خلف» هو ما وراء الجزيرة بعيدًا عنك.','الخلف هو الجهة العليا في الرسم.'],explain:'خلف الجزيرة هو الجهة البعيدة عنك، فتقع الجزيرة بينك وبين السفينة.'},
+ {type:'spot',stem:'ضع السفينة <b>على يمين</b> الجزيرة. (أنت تنظر نحو الجزيرة.)',target:'right',
+  wrong:{top:'هذا خلف الجزيرة.',bottom:'هذا أمام الجزيرة.',left:'هذا يسار الجزيرة.'},
+  hints:['أنت تنظر نحو الأعلى، فأين تقع يدك اليمنى؟','يدك اليمنى إلى جهة اليمين في الرسم.'],explain:'يمينك أنت وأنت تنظر إلى الجزيرة هو جهة اليمين في الرسم.'},
+ {type:'spot',stem:'بدأت السفينة من الموضع الأقرب إليك، وسارت <b>نصف دورة</b> حول الجزيرة. أين صارت؟',start:'bottom',target:'top',
+  wrong:{left:'هذا ربع دورة فقط.',right:'هذا ربع دورة فقط.'},
+  hints:['نصف الدورة هو نصف الطريق حول الجزيرة.','نصف الدورة يوصلك إلى الجهة المقابلة تمامًا لمكان البداية.'],explain:'نصف الدورة يوصل السفينة إلى الجهة المقابلة لمكان بدايتها: من الأمام إلى الخلف.'},
+ {type:'choose',stem:'أكملت السفينة <b>دورة كاملة</b> حول الجزيرة. أين تكون الآن؟',options:['خلف الجزيرة','في المكان الذي بدأت منه','في وسط الجزيرة','في الجهة المقابلة لمكان البداية'],answer:1,
+  hints:['الدورة الكاملة هي أن تدور حول الجزيرة حتى تعود.','عندما تكمل الدورة تعود إلى النقطة التي بدأت منها.'],
+  explain:'الدورة الكاملة تعيد السفينة إلى المكان الذي بدأت منه.'}
+]},
+{id:4,g:'م٤',name:'تقويم النوخذة',sub:'الترتيب والأنماط والأيام',rounds:[
+ {type:'order',stem:'رتّب ما يحدث في اليوم الواحد من الصباح حتى الليل.',items:['شروق الشمس','الظهر','غروب الشمس','الليل'],
+  hints:['ما الذي يحدث أولًا حين يبدأ اليوم؟','بعد الظهر تنزل الشمس إلى الغرب.'],explain:'تشرق الشمس صباحًا، ثم يأتي الظهر، ثم تغرب الشمس، ثم يحلّ الليل.'},
+ {type:'choose',stem:'أكمل النمط: ما الشكل الذي يأتي بعد المثلث الأخير؟',art:shapesRow(['t','c','t','c','t','?'],'نمط: مثلث، دائرة، مثلث، دائرة، مثلث، ثم مجهول'),
+  options:['مربع','دائرة','مثلث','لا شيء'],answer:1,
+  hints:['انظر: ما الذي يتكرر؟','الشكلان مثلث ثم دائرة يتكرران بالترتيب نفسه.'],explain:'النمط يتكرر: مثلث، دائرة، مثلث، دائرة، مثلث، ثم تأتي الدائرة.'},
+ {type:'choose',stem:'كم يومًا في الأسبوع الواحد؟',options:['٥','٦','٧','٣٠'],answer:2,
+  hints:['عدّ الأيام: السبت، الأحد، الاثنين …','بعد الجمعة يبدأ أسبوع جديد.'],explain:'الأسبوع سبعة أيام: السبت، الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس، الجمعة.'},
+ {type:'choose',stem:'اليوم هو الخميس. بعد أسبوع كامل سيكون اليوم:',options:['الجمعة','الخميس','الأربعاء','السبت'],answer:1,
+  hints:['الأسبوع الكامل سبعة أيام.','بعد سبعة أيام تعود أسماء الأيام من جديد.'],explain:'بعد سبعة أيام يعود اسم اليوم نفسه، فبعد أسبوع من الخميس يكون الخميس.'}
+]}
+];
+
+/* ---------- اختبار الإبحار: ٨ مواقف بصيغتين ---------- */
+var EXAM=[
+{sub:'م١-١',st:1,A:{stem:'أي هذه الأشياء نراه لأنه يعكس الضوء؟',options:['الشمس','المصباح المضاء','الدفتر','الشمعة المشتعلة'],answer:2,explain:'الدفتر لا يصنع الضوء، بل نراه لأن الضوء يصل إليه ثم يرتد إلى أعيننا.'},
+            B:{stem:'أي هذه الأشياء يُضيء بنفسه؟',options:['القمر','الكتاب','المرآة','الشمس'],answer:3,explain:'الشمس تصنع الضوء بنفسها. أما القمر والكتاب والمرآة فنراها لأنها تعكس الضوء.'}},
+{sub:'م١-٢',st:1,A:{stem:'وُضع مصباح مضاء على يسار الكرة. أي جزء من الكرة يكون مضيئًا؟',art:MZ.lampBall('left','مصباح على يسار كرة'),options:['الجهة اليمنى','الجهة اليسرى','الكرة كلها','لا جزء منها'],answer:1,explain:'الجزء المواجه للمصباح هو المضيء، والمصباح على اليسار.'},
+            B:{stem:'وُضع المصباح تحت الكرة. أي جزء منها يكون مضيئًا؟',art:MZ.lampBall('bottom','مصباح تحت كرة'),options:['الجزء العلوي','الجزء السفلي','الجهة اليمنى','الكرة كلها'],answer:1,explain:'المصباح تحت الكرة، فيضيء الجزء السفلي المواجه له.'}},
+{sub:'م٢-١',st:2,A:{stem:'ما الجرم الذي يدور حول الأرض؟',options:['الشمس','القمر','الغيمة','النهر'],answer:1,explain:'القمر تابع للأرض ويدور حولها.'},
+            B:{stem:'نحن نعيش على:',options:['الشمس','القمر','الأرض','الغيمة'],answer:2,explain:'نعيش على كوكب الأرض.'}},
+{sub:'م٢-٢',st:2,A:{stem:'تدور الأرض دورة كاملة حول نفسها في:',options:['ساعة واحدة','٢٤ ساعة تقريبًا','٧ أيام','٣٠ يومًا'],answer:1,explain:'الأرض تدور حول نفسها دورة كاملة كل ٢٤ ساعة تقريبًا، ولذلك يتعاقب الليل والنهار.'},
+            B:{stem:'عندما يواجه مكانٌ على الأرض الشمس يكون فيه:',options:['ليل','نهار','شتاء','ظلام'],answer:1,explain:'الجهة التي تواجه الشمس يصلها الضوء، فيكون فيها نهار.'}},
+{sub:'م٣-١',st:3,A:{stem:'سارت سفينة حول جزيرة دورة كاملة. أين تكون في النهاية؟',options:['في وسط الجزيرة','في الجهة المقابلة لمكان البداية','في مكان البداية نفسه','بعيدًا عن الجزيرة'],answer:2,explain:'الدورة الكاملة تعيد السفينة إلى المكان الذي بدأت منه.'},
+            B:{stem:'يدور طفل حول شجرة في الساحة. ما شكل المسار الذي يسير فيه؟',options:['خط مستقيم','دائرة','مثلث','مربع'],answer:1,explain:'الجسم الذي يدور حول جسم آخر يسير في مسار دائري.'}},
+{sub:'م٣-٢',st:3,A:{stem:'أين السفينة بالنسبة إلى الجزيرة؟ (أنت تقف في الأسفل)',art:'__SPOT_top__',options:['أمام الجزيرة','خلف الجزيرة','يمين الجزيرة','يسار الجزيرة'],answer:1,explain:'السفينة في الجهة البعيدة عنك، أي خلف الجزيرة.'},
+            B:{stem:'أين السفينة بالنسبة إلى الجزيرة؟ (أنت تقف في الأسفل)',art:'__SPOT_left__',options:['أمام الجزيرة','خلف الجزيرة','يمين الجزيرة','يسار الجزيرة'],answer:3,explain:'السفينة على يسارك وأنت تنظر نحو الجزيرة، أي يسار الجزيرة.'}},
+{sub:'م٤-١',st:4,A:{stem:'أكمل النمط: ما الشكل الذي يأتي بعد الدائرة الأخيرة؟',art:'__SHAPES__',options:['دائرة','مثلث','مربع','لا شيء'],answer:2,explain:'النمط يتكرر: دائرة، مربع، دائرة، مربع، دائرة، ثم يأتي المربع.'},
+            B:{stem:'الأحد، الاثنين، الثلاثاء، … ما اليوم التالي؟',options:['الخميس','الأربعاء','السبت','الاثنين'],answer:1,explain:'أيام الأسبوع تتتابع: الأحد، الاثنين، الثلاثاء، ثم الأربعاء.'}},
+{sub:'م٤-٢',st:4,A:{stem:'اليوم هو السبت. بعد أسبوع كامل سيكون اليوم:',options:['السبت','الأحد','الجمعة','الأربعاء'],answer:0,explain:'بعد سبعة أيام يعود اسم اليوم نفسه.'},
+            B:{stem:'كم يومًا في أسبوعين؟',options:['٧','١٠','١٤','٢١'],answer:2,explain:'الأسبوع سبعة أيام، فالأسبوعان أربعة عشر يومًا.'}}
+];
+EXAM[5].A.art=spotArt('top').svg;EXAM[5].B.art=spotArt('left').svg;
+EXAM[6].A.art=shapesRow(['c','s','c','s','c','?'],'نمط: دائرة، مربع، دائرة، مربع، دائرة، ثم مجهول');
+
+/* ---------- الواجهات ---------- */
+function show(id){['vHome','vRound','vExam'].forEach(function(x){$(x).hidden=(x!==id)});window.scrollTo(0,0)}
+function stationPriority(s){var g=GS[s.g];return g==='low'?0:(g==='mid'?1:(g==='ok'?3:2))}
+function drawHome(){
+  drawTop();
+  var nm=RES&&RES.name?(' يا '+esc(RES.name)):'';
+  $('homeH').textContent='أهلًا بك في المرفأ'+(RES&&RES.name?' يا '+RES.name:'');
+  $('homeMsg').innerHTML=RES&&RES.subs
+    ?'لقد قرأتُ خريطة معارفك من الاختبار. ابدأ بالمحطات المكتوب عليها <b>سنتعلمه معًا</b>، ثم <b>يحتاج مراجعة</b>. المحطات التي أتقنتَها يمكنك تخطيها أو مراجعتها بسرعة.'
+    :'لم أجد نتيجة اختبارك على هذا الجهاز، فكل المحطات مفتوحة. اختر ما تحتاج إليه، أو <a href="index.html" style="color:var(--sea);font-weight:800">أجرِ الاختبار التشخيصي أولًا</a>.';
+  var list=ST.slice().sort(function(a,b){return stationPriority(a)-stationPriority(b)||a.id-b.id});
+  var h='';
+  list.forEach(function(s){
+    var isDone=!!S.done[s.id],g=GS[s.g];
+    var tag=isDone?'<span class="tag done">أنجزتها</span>':'<span class="tag '+(g||'none')+'">'+MZ.STATUS_LABEL[g||'none']+'</span>';
+    var pe=0;(S.pearls[s.id]!=null)&&(pe=S.pearls[s.id]);
+    h+='<button type="button" class="st" data-id="'+s.id+'"><span class="ico">'+ICON[s.id]+'</span><span><h3 style="font-size:20px;line-height:1.3">'+s.id.toString().replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})+'. '+s.name+'</h3><small>'+s.sub+'</small><small>'+ar(s.rounds.length)+' جولات</small></span>'+tag+'</button>';
+  });
+  $('stations').innerHTML=h;
+  var b='';
+  ST.forEach(function(s){b+='<div class="bdg'+(S.done[s.id]?' on':'')+'">'+badgeSvg(s.id)+'<span>لؤلؤة '+['النور','السماء','الدوران','الزمن'][s.id-1]+'</span></div>'});
+  b+='<div class="bdg'+(S.exam&&S.exam.passed?' on':'')+'">'+badgeSvg(0)+'<span>ربّان الميناء</span></div>';
+  $('badges').innerHTML=b;
+  var doneAll=ST.every(function(s){return S.done[s.id]});
+  var ex='<h2 class="h3p">اختبار الإبحار</h2><p>ثمانية مواقف قصيرة، موقف لكل مهارة. إذا أصبتَ في ٦ منها أو أكثر فأنت جاهز للإبحار نحو متحف القمر.</p>';
+  if(S.exam)ex+='<p class="cap">آخر نتيجة: '+ar(S.exam.score)+' من ٨'+(S.exam.passed?' — أتقنتَ الاختبار.':'.')+'</p>';
+  ex+='<div class="next"><button class="btn gold" type="button" id="goExam">'+(S.exam?'أعد الاختبار':'ابدأ اختبار الإبحار')+'</button>'+(S.exam&&S.exam.passed&&GOAL_READY?'<a class="btn ghost" href="'+GOAL_URL+'">أبحر إلى متحف القمر</a>':'')+'</div>';
+  if(!doneAll)ex+='<p class="muted" style="font-size:15.5px;margin-top:8px">يُفضَّل إنجاز المحطات المطلوبة قبل الاختبار، لكن الاختبار مفتوح دائمًا.</p>';
+  $('examCard').innerHTML=ex;
+  $('goExam').addEventListener('click',startExam);
+  $('stations').querySelectorAll('.st').forEach(function(bn){bn.addEventListener('click',function(){startStation(+bn.dataset.id)})});
+  show('vHome');
+}
+$('backHome').addEventListener('click',drawHome);
+$('exitExam').addEventListener('click',drawHome);
+
+function dotsFor(el,n,cur){var h='';for(var i=0;i<n;i++)h+='<i class="'+(i<cur?'on':(i===cur?'cur':''))+'"></i>';el.innerHTML=h}
+function startStation(id){runRound(id,0)}
+function runRound(sid,ri){
+  var s=ST.filter(function(x){return x.id===sid})[0],r=s.rounds[ri],host=$('roundHost');
+  show('vRound');dotsFor($('dots'),s.rounds.length,ri);
+  var tag='المحطة '+ar(sid)+' · الجولة '+ar(ri+1)+' من '+ar(s.rounds.length);
+  var isLast=ri===s.rounds.length-1;
+  var next=isLast?'أنهِ المحطة':'الجولة التالية';
+  function done(res){
+    var k=sid+'.'+ri;S.pearls[k]=Math.max(S.pearls[k]||0,res.pearls||0);
+    /* مجموع اللآلئ حسب المفتاح */
+    if(!isLast)runRound(sid,ri+1);else finishStation(sid);
+    save();
+  }
+  var o=Object.assign({},r,{tag:tag,nextLabel:next});
+  if(o.q)o.q=Object.assign({},o.q,{tag:tag,nextLabel:next});
+  if(r.type==='choose')MZ.choose(host,o,done);
+  else if(r.type==='sort')MZ.sort(host,o,done);
+  else if(r.type==='order')MZ.order(host,o,done);
+  else if(r.type==='explore')exploreRound(host,o,done);
+  else if(r.type==='spin')spinRound(host,o,done);
+  else if(r.type==='spot')spotRound(host,o,done);
+  var st=host.querySelector('.stem');if(st)st.focus({preventScroll:true});
+}
+function stationPearls(sid){var t=0;Object.keys(S.pearls).forEach(function(k){if(k.split('.')[0]==String(sid))t+=S.pearls[k]});return t}
+function finishStation(sid){
+  S.done[sid]=true;save();drawTop();
+  var s=ST.filter(function(x){return x.id===sid})[0],host=$('roundHost');
+  var max=s.rounds.length*3,got=stationPearls(sid);
+  var rest=ST.filter(function(x){return !S.done[x.id]});
+  host.innerHTML='<section class="panel" aria-live="polite"><h2 class="h3p">أنجزتَ محطة «'+s.name+'»!</h2><div class="badges" style="margin:10px 0"><div class="bdg on">'+badgeSvg(sid)+'<span>لؤلؤة '+['النور','السماء','الدوران','الزمن'][sid-1]+'</span></div></div><p>جمعتَ <b>'+ar(got)+'</b> من '+ar(max)+' لآلئ في هذه المحطة. '+(rest.length?'بقيت '+ar(rest.length)+' محطات.':'أنجزتَ كل المحطات!')+'</p><div class="next"><button class="btn gold" type="button" id="toHome">'+(rest.length?'إلى المحطات':'إلى اختبار الإبحار')+'</button><button class="btn ghost" type="button" id="again">أعد هذه المحطة</button></div></section>';
+  $('toHome').addEventListener('click',drawHome);
+  $('again').addEventListener('click',function(){startStation(sid)});
+  dotsFor($('dots'),s.rounds.length,s.rounds.length);
+}
+
+/* ---------- الاختبار ---------- */
+function startExam(){
+  var form=Math.random()<.5?'A':'B',idx=0,score=0,missed=[];
+  show('vExam');
+  function step(){
+    dotsFor($('exDots'),EXAM.length,idx);
+    if(idx>=EXAM.length){return end()}
+    var it=EXAM[idx],q=it[form];
+    var o={tag:'الموقف '+ar(idx+1)+' من '+ar(EXAM.length),stem:q.stem,art:q.art,options:q.options,answer:q.answer,explain:q.explain,exam:true,nextLabel:idx===EXAM.length-1?'اعرض نتيجتي':'الموقف التالي'};
+    MZ.choose($('examHost'),o,function(res){
+      if(res.correct)score++;else missed.push(it);
+      idx++;step();
+    });
+    var st=$('examHost').querySelector('.stem');if(st)st.focus({preventScroll:true});
+  }
+  function end(){
+    var passed=score>=6;
+    S.exam={score:score,form:form,passed:passed||!!(S.exam&&S.exam.passed),at:Date.now(),missed:missed.map(function(m){return m.sub})};save();
+    var h='<section class="panel" aria-live="polite"><h2 class="h3p">نتيجة اختبار الإبحار</h2><div class="scorebig">'+ar(score)+' <small style="font-size:26px;color:var(--ink-soft)">من ٨</small></div>';
+    if(passed){
+      h+='<p style="margin-top:8px"><b>أحسنت! أتقنتَ ما يلزم للإبحار.</b> نلت شارة «ربّان الميناء».</p>'
+        +(missed.length?'<p class="muted">بقي لك شيء بسيط يستحق مراجعة سريعة: '+missed.map(function(m){return MZ.SUBNAME[m.sub]}).join('، ')+'.</p>':'');
+      h+='<div class="next">'+(GOAL_READY?'<a class="btn gold" href="'+GOAL_URL+'">أبحر إلى متحف القمر المعزز</a>':'<button class="btn gold" type="button" disabled aria-disabled="true">متحف القمر المعزز (قيد الإعداد)</button>')+'<button class="btn ghost" type="button" id="exHome">إلى المحطات</button></div>';
+      if(!GOAL_READY)h+='<p class="muted" style="font-size:15.5px;margin-top:8px">نشاط متحف القمر يُضاف قريبًا في الكتاب الإلكتروني.</p>';
+    }else{
+      h+='<p style="margin-top:8px"><b>اقتربتَ!</b> نحتاج ٦ مواقف صحيحة على الأقل. لنراجع معًا المحطات التي أخطأتَ في مهاراتها:</p><div class="missed">';
+      var seen={};
+      missed.forEach(function(m){if(seen[m.st])return;seen[m.st]=1;var s=ST.filter(function(x){return x.id===m.st})[0];h+='<button class="btn ghost" type="button" data-st="'+s.id+'">راجع محطة «'+s.name+'» ← '+MZ.SUBNAME[m.sub]+'</button>'});
+      h+='</div><div class="next"><button class="btn gold" type="button" id="exAgain">أعد الاختبار بعد المراجعة</button><button class="btn ghost" type="button" id="exHome">إلى المحطات</button></div>';
+    }
+    h+='</section>';
+    $('examHost').innerHTML=h;dotsFor($('exDots'),EXAM.length,EXAM.length);
+    var eh=$('exHome');if(eh)eh.addEventListener('click',drawHome);
+    var ea=$('exAgain');if(ea)ea.addEventListener('click',startExam);
+    $('examHost').querySelectorAll('[data-st]').forEach(function(b){b.addEventListener('click',function(){startStation(+b.dataset.st)})});
+    drawTop();
+  }
+  step();
+}
+MZ._dbg={ST:ST,EXAM:EXAM};
+drawHome();
+})();
+</script>
+</body>
+</html>
