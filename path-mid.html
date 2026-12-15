@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ظهر السفينة — المسار الثاني | منازل القمر</title>
+<meta name="description" content="المسار الثاني من درس أطوار القمر لتلاميذ الصف الثالث: استقصاء موجه بمحاكاة ثلاثية الأبعاد لكرة تدور حول راصد ومصباح بعيد، ثم اختبار الرصد.">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+.who{font-family:var(--f-display);font-size:clamp(26px,7vw,34px);line-height:1.25;color:var(--ink)}
+.crumb{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.crumb .btn{min-height:44px;padding:4px 16px;font-size:16px}
+.dots{display:flex;gap:6px;margin-inline-start:auto}
+.dots i{width:14px;height:14px;border-radius:50%;background:#27466F;display:block}
+.dots i.on{background:var(--gold)}
+.dots i.cur{background:var(--pearl);box-shadow:0 0 0 3px var(--gold)}
+.cap{font-weight:700;font-size:17px;margin:4px 2px 8px;color:var(--ink)}
+.scorebig{font-family:var(--f-display);font-size:64px;line-height:1;color:var(--ink)}
+.simwrap{position:relative;margin-bottom:10px}
+.simwrap canvas,.simwrap svg{display:block;width:100%;border-radius:12px}
+.simwrap .lab{position:absolute;top:8px;right:10px;background:rgba(7,19,41,.78);color:var(--foam);border-radius:99px;padding:0 12px;font-size:14.5px;font-weight:700;pointer-events:none}
+.simwrap+.simwrap{margin-top:10px}
+.sim2d{background:#0B2145}
+.snap{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
+.snap button{min-height:46px;border-radius:12px;border:2px solid var(--ink-soft);background:#fff;color:var(--ink);font-weight:800;font-size:18px;padding:0}
+.snap button.cur{background:var(--gold);border-color:var(--gold-d)}
+.snap button.ok{background:#D6F0E6;border-color:var(--ok);color:#0B4A3A}
+.snap button.ok.cur{background:var(--gold)}
+.chips5{display:grid;gap:8px;margin-top:8px}
+.chips5 .opt{min-height:52px;font-size:18px}
+.chips5 .opt svg{width:44px;height:44px}
+.pill{display:inline-block;border-radius:99px;padding:0 12px;font-weight:800;font-size:14.5px;background:#E6EDF0;color:var(--ink-soft)}
+.steps{display:grid;gap:10px}
+.stp{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:#fff;border:2px solid #C3D0DC;border-radius:16px;padding:10px 12px;color:var(--ink)}
+.stp .n{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--gold);display:grid;place-items:center;font-family:var(--f-display);font-size:22px}
+.stp.done .n{background:var(--ok);color:#fff}
+.stp h3{font-size:19px;line-height:1.35}
+.stp small{display:block;color:var(--ink-soft);font-weight:600;font-size:15px}
+.table8{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.table8 div{background:#E6EDF0;border-radius:10px;padding:4px 6px;text-align:center;font-size:13.5px;font-weight:700;line-height:1.35;color:var(--ink-soft)}
+.table8 div.ok{background:#D6F0E6;color:#0B4A3A}
+.table8 svg{width:30px;height:30px;display:block;margin:0 auto 2px}
+.missed{display:grid;gap:8px;margin-top:10px}
+.missed .btn{justify-content:flex-start;font-size:17px;min-height:48px}
+@media (max-width:440px){.stp{grid-template-columns:40px 1fr}.stp .pill{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true" id="sky"></div>
+<div id="seaHost"></div>
+<main class="app" id="app">
+  <header class="top" id="top"></header>
+
+  <section id="vHome" class="stack" aria-labelledby="homeH">
+    <div class="panel">
+      <h1 class="who" id="homeH"></h1>
+      <p id="homeMsg"></p>
+      <p style="margin-top:8px">على ظهر السفينة يقف <b>الراصد</b>، وتدور حوله «كرة النوخذة»، وفي الجهة البعيدة مصباح كبير يضيء الكرة. مهمتك أن تكتشف: <b>لماذا يتغير ما يراه الراصد من الكرة؟</b></p>
+      <p class="muted" style="font-size:16px;margin-top:6px">لن نسمّي أي شيء الآن. نلاحظ أولًا ونسجّل، ثم نستنتج بأنفسنا.</p>
+    </div>
+    <div class="panel"><h2 class="h3p">خطوات الاستقصاء</h2><div class="steps" id="steps"></div>
+      <div class="next"><button class="btn gold" type="button" id="startBtn">ابدأ الاستقصاء</button></div></div>
+    <div class="panel" id="examCard"></div>
+  </section>
+
+  <section id="vRound" hidden aria-label="خطوة الاستقصاء">
+    <div class="crumb"><button class="btn ghost-light" type="button" id="backHome">الخطوات</button><div class="dots" id="dots" aria-hidden="true"></div></div>
+    <div id="roundHost"></div>
+  </section>
+
+  <section id="vExam" hidden aria-label="اختبار الرصد">
+    <div class="crumb"><button class="btn ghost-light" type="button" id="exitExam">الخطوات</button><div class="dots" id="exDots" aria-hidden="true"></div></div>
+    <div id="examHost"></div>
+  </section>
+  <div id="navHost"></div>
+</main>
+
+<script src="assets/common.js"></script>
+<script type="module">
+let THREE=null;
+try{THREE=await import('./assets/three.module.min.js')}catch(e){THREE=null}
+const $=MZ.$,ar=MZ.ar,esc=MZ.esc;
+MZ.sky();$('seaHost').innerHTML=MZ.SEA;$('navHost').innerHTML=MZ.nav('mid');
+const KEY='manazil.mid.v1',GOAL_READY=false,GOAL_URL='goal.html';
+const RES=MZ.result(),GS=MZ.groupStatus(RES);
+const S=MZ.get(KEY,{done:{},pred:null,table:{},exam:null});
+const save=()=>MZ.set(KEY,S);
+function drawTop(){$('top').innerHTML=MZ.LOGO+'<div><div class="t1">ظهر السفينة</div><div class="t2">المسار الثاني · الاستقصاء الموجه</div></div>'}
+
+/* ---------- حساب ما يراه الراصد ---------- */
+const POS=[0,45,90,135,180,225,270,315];
+const POSNAME=['بين الراصد والمصباح','قريبة من المصباح','على جانب الراصد','بعيدة عن المصباح','خلف الراصد في الجهة المقابلة للمصباح','بعيدة عن المصباح','على الجانب الآخر من الراصد','قريبة من المصباح'];
+const KIND={none:'لا شيء مضيء',thin:'جزء رفيع مضيء',half:'نصف الوجه مضيء',most:'معظم الوجه مضيء',full:'الوجه كله مضيء'};
+const KINDS=['none','thin','half','most','full'];
+function kindOf(phiDeg){const f=(1-Math.cos(phiDeg*Math.PI/180))/2;return f<.02?'none':(f<.3?'thin':(f<.7?'half':(f<.98?'most':'full')))}
+
+/* ---------- رسوم ثنائية الأبعاد: قرص ما يراه الراصد ---------- */
+function discPhi(phiDeg,size){
+  size=size||64;const r=28,cx=32,cy=32,p=phiDeg*Math.PI/180,c=Math.cos(p),rx=(r*Math.abs(c)).toFixed(2);
+  const right=Math.sin(p)>=0;
+  let lit='';
+  if(Math.abs(c)>0.999&&c<0)lit='<circle cx="32" cy="32" r="28" fill="#FBE9A8"/>';
+  else if(Math.abs(c)<=0.999||c<0){
+    lit='<path d="M32 4 A28 28 0 0 1 32 60 A'+rx+' 28 0 0 '+(c>0?0:1)+' 32 4 Z" fill="#FBE9A8"'+(right?'':' transform="translate(64 0) scale(-1 1)"')+'/>';
+  }
+  return '<svg viewBox="0 0 64 64" width="'+size+'" height="'+size+'" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#2A3B5C"/>'+lit+'<circle cx="32" cy="32" r="28" fill="none" stroke="#9BD8D6" stroke-width="2"/></svg>';
+}
+const DISC_PHI={none:0,thin:45,half:90,most:135,full:180};
+const discKind=(k,size)=>discPhi(DISC_PHI[k],size);
+
+/* مخطط الراصد من الأعلى (اللون الفاتح نحو المصباح) */
+function topArt(phiDeg,nums){
+  const C=MZ.C,cx=180,cy=150,R=84,p=phiDeg*Math.PI/180,bx=cx-R*Math.sin(p),by=cy-R*Math.cos(p),r=15;
+  let s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#7E96AE" stroke-width="2.5" stroke-dasharray="3 8"/>';
+  s+='<g><circle cx="180" cy="30" r="22" fill="#FFE9A0" opacity=".5"/><circle cx="180" cy="30" r="14" fill="#FFD25A" stroke="#C78F1E" stroke-width="2"/></g>'+MZ.txt(236,35,'المصباح (بعيد)',{s:14,a:'start'});
+  [-16,0,16].forEach(o=>{s+='<path d="M'+(180+o)+' 56 V84" stroke="#F0B72F" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>'});
+  s+='<path d="M'+cx+' '+cy+' L'+(cx+(bx-cx)*0.62).toFixed(1)+' '+(cy+(by-cy)*0.62).toFixed(1)+'" stroke="#42546F" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>';
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="11" fill="#F6D7B8" stroke="'+C.ink+'" stroke-width="3"/>'+MZ.txt(cx,cy+34,'الراصد',{s:14});
+  const p1=[bx+r*Math.cos(0),by+r*Math.sin(0)],p2=[bx-r,by];
+  s+='<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+r+'" fill="#2A3B5C" stroke="'+C.ink+'" stroke-width="2.5"/><path d="M'+(bx+r).toFixed(1)+' '+by.toFixed(1)+' A'+r+' '+r+' 0 0 0 '+(bx-r).toFixed(1)+' '+by.toFixed(1)+' Z" fill="#FBE9A8"/><circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+r+'" fill="none" stroke="'+C.ink+'" stroke-width="2.5"/>';
+  s+=MZ.txt(bx,by+(by<cy?-22:32),'الكرة',{s:14});
+  return MZ.svg('0 0 360 262',s,'مخطط من الأعلى: الراصد في الوسط والكرة تدور حوله والمصباح بعيد في الأعلى');
+}
+
+/* ---------- المحاكاة: ثلاثية الأبعاد (Three.js) وبديل ثنائي الأبعاد ---------- */
+function makeSim(host,mode,onChange){
+  const api={value:mode==='orbit'?90:180,mode:'3d'};
+  const W=Math.max(280,Math.min(680,host.clientWidth||340));
+  const HT=mode==='orbit'?Math.round(W*0.89):290,HV=190;
+  host.innerHTML='';
+  let gl=null;
+  if(THREE){
+    try{
+      const probe=document.createElement('canvas');
+      if(!(probe.getContext('webgl2')||probe.getContext('webgl')))throw 0;
+      gl=true;
+    }catch(e){gl=null}
+  }
+  if(!gl)return fallback();
+
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0B2145);
+  scene.add(new THREE.AmbientLight(0xffffff,0.07));
+  const sun=new THREE.DirectionalLight(0xfff4d6,3.1);scene.add(sun);scene.add(sun.target);
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(0.9,64,48),new THREE.MeshStandardMaterial({color:0xE6EAF2,roughness:1,metalness:0}));
+  scene.add(ball);
+  /* حفر خفيفة على سطح الكرة لتبدو مجسّمة */
+  [[0.2,0.5],[ -0.5,0.1],[0.6,-0.3],[-0.1,-0.6],[0.0,0.9]].forEach(function(a){
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12),new THREE.MeshStandardMaterial({color:0xBCC4D3,roughness:1}));
+    const th=a[0]*2.2,ph=a[1]*1.6,rr=0.86;m.position.set(rr*Math.cos(ph)*Math.sin(th),rr*Math.sin(ph),rr*Math.cos(ph)*Math.cos(th));m.scale.set(1,1,0.35);m.lookAt(0,0,0);m.rotateY(Math.PI);ball.add(m);
+  });
+  const stars=new THREE.Points((function(){const g=new THREE.BufferGeometry(),a=[];let sd=3;const rn=()=>{sd=(sd*9301+49297)%233280;return sd/233280};for(let i=0;i<260;i++){const u=rn()*2-1,t=rn()*6.283,q=Math.sqrt(1-u*u);a.push(40*q*Math.cos(t),40*u,40*q*Math.sin(t))}g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));return g})(),new THREE.PointsMaterial({color:0xFFF6D6,size:0.28,sizeAttenuation:true}));
+  scene.add(stars);
+  const lampMesh=new THREE.Mesh(new THREE.SphereGeometry(0.5,32,24),new THREE.MeshBasicMaterial({color:0xFFD25A}));lampMesh.layers.set(1);scene.add(lampMesh);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.85,24,18),new THREE.MeshBasicMaterial({color:0xFFD25A,transparent:true,opacity:.2,depthWrite:false}));glow.layers.set(1);lampMesh.add(glow);
+  const RING=mode==='orbit'?3:4.2;
+  const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({length:128},(_,i)=>new THREE.Vector3(Math.cos(i/128*6.2832)*RING,0,Math.sin(i/128*6.2832)*RING))),new THREE.LineDashedMaterial({color:0x6FA5C6,dashSize:.14,gapSize:.2}));
+  ring.computeLineDistances();ring.layers.set(1);scene.add(ring);
+  let head=null;
+  if(mode==='orbit'){
+    head=new THREE.Group();const hs=new THREE.Mesh(new THREE.SphereGeometry(0.34,24,18),new THREE.MeshBasicMaterial({color:0xF6D7B8}));
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.28,12),new THREE.MeshBasicMaterial({color:0xE0705C}));nose.rotation.x=-Math.PI/2;nose.position.z=-0.42;
+    head.add(hs);head.add(nose);head.traverse(o=>o.layers.set(1));scene.add(head);
+    /* علامات الأوضاع الثمانية */
+    POS.forEach(function(d,i){
+      const p=d*Math.PI/180,mk=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,8),new THREE.MeshBasicMaterial({color:0xE8B54B}));
+      mk.position.set(-Math.sin(p)*RING,0,-Math.cos(p)*RING);mk.layers.set(1);scene.add(mk);
+      const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');g.fillStyle='#E8B54B';g.beginPath();g.arc(32,32,28,0,6.3);g.fill();g.fillStyle='#0E1C3A';g.font='bold 38px Cairo,Tahoma,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ar(i+1),32,35);
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));sp.scale.set(.62,.62,1);
+      const rr=RING+0.62;sp.position.set(-Math.sin(p)*rr,0,-Math.cos(p)*rr);sp.layers.set(1);scene.add(sp);
+    });
+  }
+  const half=mode==='orbit'?5.7:6.1,hh=half*HT/W;
+  const camTop=new THREE.OrthographicCamera(-half,half,hh,-hh,0.1,60);const zc=mode==='orbit'?-0.9:0;camTop.position.set(0,20,zc);camTop.up.set(0,0,-1);camTop.lookAt(0,0,zc);camTop.layers.enable(1);
+  const rTop=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rTop.setPixelRatio(Math.min(2,window.devicePixelRatio||1));rTop.setSize(W,HT,false);
+  const wTop=MZ.el('div','simwrap');wTop.appendChild(rTop.domElement);wTop.appendChild(MZ.el('span','lab','من الأعلى'));host.appendChild(wTop);
+  rTop.domElement.style.touchAction='none';rTop.domElement.setAttribute('role','img');rTop.domElement.setAttribute('aria-label',mode==='orbit'?'منظر من الأعلى: الراصد في الوسط والكرة تدور حوله':'منظر من الأعلى: كرة في الوسط ومصباح يدور حولها');
+  let rView=null,camView=null;
+  if(mode==='orbit'){
+    camView=new THREE.PerspectiveCamera(48,W/HV,0.1,100);
+    rView=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rView.setPixelRatio(Math.min(2,window.devicePixelRatio||1));rView.setSize(W,HV,false);
+    const wV=MZ.el('div','simwrap');wV.appendChild(rView.domElement);wV.appendChild(MZ.el('span','lab','ما يراه الراصد'));host.appendChild(wV);
+    rView.domElement.setAttribute('role','img');rView.domElement.setAttribute('aria-label','ما يراه الراصد من الكرة');
+  }
+  function apply(v){
+    api.value=v;
+    if(mode==='orbit'){
+      const p=v*Math.PI/180;ball.position.set(-Math.sin(p)*RING,0,-Math.cos(p)*RING);
+      lampMesh.position.set(0,0,-4.9);sun.position.set(0,0,-30);
+      camView.position.set(0,0.2,0);camView.lookAt(ball.position);
+      head.lookAt(ball.position.x,0,ball.position.z);
+      rView.render(scene,camView);
+    }else{
+      const a=v*Math.PI/180;ball.position.set(0,0,0);
+      lampMesh.position.set(Math.cos(a)*RING,0,Math.sin(a)*RING);sun.position.set(Math.cos(a)*30,0,Math.sin(a)*30);
+    }
+    rTop.render(scene,camTop);
+  }
+  function fromPointer(e){
+    const rc=rTop.domElement.getBoundingClientRect(),nx=((e.clientX-rc.left)/rc.width)*2-1,ny=-(((e.clientY-rc.top)/rc.height)*2-1);
+    const x=nx*half,z=-ny*hh+zc;
+    return mode==='orbit'?((Math.atan2(-x,-z)*180/Math.PI)+360)%360:((Math.atan2(z,x)*180/Math.PI)+360)%360;
+  }
+  let drag=false;
+  rTop.domElement.addEventListener('pointerdown',e=>{drag=true;try{rTop.domElement.setPointerCapture(e.pointerId)}catch(_){}api.set(fromPointer(e),true)});
+  rTop.domElement.addEventListener('pointermove',e=>{if(drag)api.set(fromPointer(e),true)});
+  rTop.domElement.addEventListener('pointerup',()=>{drag=false});
+  rTop.domElement.addEventListener('pointercancel',()=>{drag=false});
+  api.set=function(v,fromUser){v=((v%360)+360)%360;apply(v);if(onChange)onChange(v,!!fromUser)};
+  api.set(api.value);
+  return api;
+
+  /* ----- بديل ثنائي الأبعاد عند عدم دعم WebGL ----- */
+  function fallback(){
+    api.mode='2d';
+    const wrap=MZ.el('div','simwrap');host.appendChild(wrap);
+    const note=MZ.el('p','cap','عرض ثنائي الأبعاد (بديل لأن جهازك لا يدعم الثلاثي الأبعاد).');host.appendChild(note);
+    let wView=null;
+    if(mode==='orbit'){wView=MZ.el('div','simwrap sim2d');wView.style.textAlign='center';host.appendChild(wView)}
+    function lampArt(a){
+      const cx=180,cy=124,R=88,r=38,lx=cx+R*Math.cos(a),ly=cy+R*Math.sin(a);
+      const p1=[cx+r*Math.cos(a+Math.PI/2),cy+r*Math.sin(a+Math.PI/2)],p2=[cx+r*Math.cos(a-Math.PI/2),cy+r*Math.sin(a-Math.PI/2)];
+      return '<svg viewBox="0 0 360 250" class="sim2d" style="direction:ltr;touch-action:none" role="img" aria-label="كرة ومصباح يدور حولها"><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#4C79A8" stroke-width="2" stroke-dasharray="3 8"/><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#2A3B5C" stroke="#9BD8D6" stroke-width="2"/><path d="M'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' A'+r+' '+r+' 0 0 0 '+p2[0].toFixed(1)+' '+p2[1].toFixed(1)+' Z" fill="#FBE9A8"/><circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="17" fill="#FFD25A" stroke="#C78F1E" stroke-width="2.5"/></svg>';
+    }
+    function draw(v){
+      if(mode==='orbit'){
+        wrap.innerHTML=topArt(v).replace('<svg ','<svg class="sim2d" style="touch-action:none;direction:ltr" ');
+        wView.innerHTML='<span class="lab">ما يراه الراصد</span>'+discPhi(v,170);
+      }else wrap.innerHTML=lampArt(v*Math.PI/180);
+    }
+    function fromPointer(e){
+      const svg=wrap.querySelector('svg'),rc=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,x=(e.clientX-rc.left)/rc.width*vb.width,y=(e.clientY-rc.top)/rc.height*vb.height;
+      if(mode==='orbit')return((Math.atan2(-(x-180),-(y-150))*180/Math.PI)+360)%360;
+      return((Math.atan2(y-124,x-180)*180/Math.PI)+360)%360;
+    }
+    let drag=false;
+    wrap.addEventListener('pointerdown',e=>{drag=true;try{wrap.setPointerCapture(e.pointerId)}catch(_){}api.set(fromPointer(e),true)});
+    wrap.addEventListener('pointermove',e=>{if(drag)api.set(fromPointer(e),true)});
+    wrap.addEventListener('pointerup',()=>{drag=false});wrap.addEventListener('pointercancel',()=>{drag=false});
+    api.set=function(v,fromUser){v=((v%360)+360)%360;api.value=v;draw(v);if(onChange)onChange(v,!!fromUser)};
+    api.set(api.value);
+    return api;
+  }
+}
+
+/* ---------- الواجهات ---------- */
+const STEPS=[
+ {id:1,name:'أتوقع ثم أختبر',sub:'أين يسقط الضوء على الكرة؟',subs:['م١-١','م١-٢'],skip:true},
+ {id:2,name:'أحرّك الكرة حول الراصد',sub:'ماذا يرى الراصد في ثمانية مواضع؟',subs:['م٣-١'],skip:false},
+ {id:3,name:'أصف الموضع',sub:'بين، خلف، على جانب',subs:['م٣-٢'],skip:true},
+ {id:4,name:'أرتّب ما رأيت',sub:'التتابع والنمط',subs:['م٤-١'],skip:true},
+ {id:5,name:'أستنتج',sub:'لماذا يتغير ما نراه؟',subs:[],skip:false}
+];
+function show(id){['vHome','vRound','vExam'].forEach(x=>{$(x).hidden=(x!==id)});window.scrollTo(0,0)}
+function stepStatus(st){
+  if(!RES||!RES.subs||!st.subs.length)return null;
+  let ok=0,n=0;st.subs.forEach(s=>{const o=RES.subs[s];if(o){ok+=o.ok;n+=o.n}});
+  return n===0?null:(ok===n?'ok':(ok===0?'low':'mid'));
+}
+function dotsFor(el,n,cur){let h='';for(let i=0;i<n;i++)h+='<i class="'+(i<cur?'on':(i===cur?'cur':''))+'"></i>';el.innerHTML=h}
+function drawHome(){
+  drawTop();
+  $('homeH').textContent='أهلًا بك على ظهر السفينة'+(RES&&RES.name?' يا '+RES.name:'');
+  $('homeMsg').innerHTML=RES&&RES.subs?'قرأتُ خريطة معارفك من الاختبار. نركّز على ما يخص رحلة القمر مباشرة، ونتخطى ما أتقنتَه.':'لم أجد نتيجة اختبارك على هذا الجهاز، فسنمرّ على كل الخطوات. يمكنك <a href="index.html" style="color:var(--sea);font-weight:800">إجراء الاختبار التشخيصي أولًا</a>.';
+  $('steps').innerHTML=STEPS.map(st=>{
+    const g=stepStatus(st),dn=!!S.done[st.id];
+    const tag=dn?'<span class="pill" style="background:var(--ink);color:var(--gold)">أنجزتها</span>':(g?'<span class="tag '+g+'">'+MZ.STATUS_LABEL[g]+'</span>':'');
+    return '<div class="stp'+(dn?' done':'')+'"><span class="n">'+ar(st.id)+'</span><span><h3>'+st.name+'</h3><small>'+st.sub+'</small></span>'+tag+'</div>';
+  }).join('');
+  const first=STEPS.filter(s=>!S.done[s.id])[0];
+  $('startBtn').textContent=first?(Object.keys(S.done).length?'تابع الاستقصاء':'ابدأ الاستقصاء'):'أعد الاستقصاء';
+  $('startBtn').onclick=()=>runStep(first?first.id:1);
+  let ex='<h2 class="h3p">اختبار الرصد</h2><p>ست مسائل قصيرة عن الراصد والكرة. إذا أصبتَ في ٥ منها أو أكثر فأنت جاهز للإبحار نحو متحف القمر.</p>';
+  if(S.exam)ex+='<p class="cap">آخر نتيجة: '+ar(S.exam.score)+' من ٦'+(S.exam.passed?' — أتقنتَ الاختبار.':'.')+'</p>';
+  ex+='<div class="next"><button class="btn gold" type="button" id="goExam">'+(S.exam?'أعد الاختبار':'ابدأ اختبار الرصد')+'</button>'+(S.exam&&S.exam.passed&&GOAL_READY?'<a class="btn ghost" href="'+GOAL_URL+'">أبحر إلى متحف القمر</a>':'')+'</div>';
+  $('examCard').innerHTML=ex;$('goExam').onclick=startExam;
+  show('vHome');
+}
+$('backHome').onclick=drawHome;$('exitExam').onclick=drawHome;
+
+let curSim=null;
+function stepDone(id){S.done[id]=true;save()}
+function goNext(id){if(id<STEPS.length)runStep(id+1);else finishAll()}
+function skipBanner(c,st){
+  const g=stepStatus(st);
+  if(!st.skip||g!=='ok')return;
+  const b=MZ.el('div','fb info','أتقنتَ هذه المهارة في الاختبار التشخيصي، فيمكنك تخطّي هذه الخطوة. <div class="next"><button class="btn ghost" type="button" id="skipBtn">تخطَّ هذه الخطوة</button></div>');
+  c.insertBefore(b,c.firstChild.nextSibling);
+  b.querySelector('#skipBtn').onclick=()=>{stepDone(st.id);goNext(st.id)};
+}
+function runStep(id){
+  const st=STEPS.filter(s=>s.id===id)[0],host=$('roundHost');
+  show('vRound');dotsFor($('dots'),STEPS.length,id-1);curSim=null;
+  const tag='الخطوة '+ar(id)+' من '+ar(STEPS.length)+' · '+st.name;
+  const last=id===STEPS.length,nextLabel=last?'أنهِ الاستقصاء':'الخطوة التالية';
+  const fin=()=>{stepDone(id);goNext(id)};
+  if(id===1)step1(host,tag,nextLabel,fin,st);
+  else if(id===2)step2(host,tag,nextLabel,fin,st);
+  else if(id===3)step3(host,tag,nextLabel,fin,st);
+  else if(id===4)step4(host,tag,nextLabel,fin,st);
+  else step5(host,tag,nextLabel,fin,st);
+  const sh=host.querySelector('.stem');if(sh)sh.focus({preventScroll:true});
+}
+
+/* الخطوة ١: أتوقع ثم أختبر */
+function step1(host,tag,nextLabel,fin,st){
+  const c=MZ.card(host,{tag,stem:'وُضع مصباح مضاء على <b>يمين</b> كرة. أتوقع أن الجزء المضيء من الكرة هو:'});
+  skipBanner(c,st);
+  const opts=['الجهة اليسرى','الجهة اليمنى','الكرة كلها','لا شيء منها'];
+  const ul=MZ.el('ul','opts');
+  opts.forEach((t,i)=>{const li=MZ.el('li');const b=MZ.el('button','opt','<span class="ltr">'+['أ','ب','ج','د'][i]+'</span><span class="txt">'+t+'</span>');b.type='button';li.appendChild(b);ul.appendChild(li);
+    b.onclick=()=>{S.pred=i;save();test()}});
+  c.appendChild(MZ.el('p','muted','اختر توقعك. لا يوجد صواب أو خطأ الآن، سنختبر التوقع بالمحاكاة.'));
+  c.appendChild(ul);
+  function test(){
+    host.innerHTML='';
+    const k=MZ.card(host,{tag,stem:'والآن نختبر توقعك. اسحب المصباح إلى <b>يمين</b> الكرة، ثم قارن.'});
+    const sim=MZ.el('div');k.appendChild(sim);
+    const cap=MZ.el('p','cap','انظر من الأعلى إلى الكرة: أي نصف منها مضيء؟');k.appendChild(cap);
+    const bar=MZ.el('div','next');const cmp=MZ.el('button','btn gold','قارن توقعي بالنتيجة');cmp.type='button';cmp.disabled=true;bar.appendChild(cmp);k.appendChild(bar);
+    const nudge=MZ.el('div','ctrl');const b1=MZ.el('button','btn ghost','↺ حرّك المصباح');b1.type='button';const b2=MZ.el('button','btn ghost','حرّك المصباح ↻');b2.type='button';nudge.appendChild(b1);nudge.appendChild(b2);k.insertBefore(nudge,cap);
+    const s=makeSim(sim,'lamp',(v)=>{
+      const d=Math.min(Math.abs(v-0),Math.abs(v-360));
+      cmp.disabled=d>25;
+      cap.textContent=d>25?'حرّك المصباح إلى يمين الكرة (اتجاه اليمين في الشاشة).':'المصباح على يمين الكرة. اضغط «قارن».';
+    });
+    b1.onclick=()=>s.set(s.value-30);b2.onclick=()=>s.set(s.value+30);
+    cmp.onclick=()=>{
+      const right=(S.pred===1);
+      MZ.feedback(k,right?'ok':'info',(right?'<b>توقعك تحقق!</b> ':'<b>توقعك لم يتحقق، وهذا جزء من الاستقصاء.</b> ')+'الجزء <b>المواجه للمصباح</b> (الأيمن) هو المضيء، والجزء البعيد عنه مظلم. الضوء لا يعبر الكرة.');
+      cmp.disabled=true;MZ.nextBtn(k,nextLabel,fin);
+    };
+    s.set(180);
+  }
+}
+
+/* الخطوة ٢: أحرّك الكرة حول الراصد */
+function step2(host,tag,nextLabel,fin){
+  const c=MZ.card(host,{tag,stem:'اسحب الكرة حول الراصد، أو اضغط رقم الموضع. في كل موضع سجّل ما يراه الراصد.'});
+  const sim=MZ.el('div');c.appendChild(sim);
+  const snap=MZ.el('div','snap');
+  const btns=POS.map((d,i)=>{const b=MZ.el('button','','<span>'+ar(i+1)+'</span>');b.type='button';b.setAttribute('aria-label','الموضع '+ar(i+1));b.onclick=()=>sm.set(d);snap.appendChild(b);return b});
+  c.appendChild(snap);
+  const q=MZ.el('div');c.appendChild(q);
+  const tbl=MZ.el('div','table8');c.appendChild(tbl);
+  let cur=-1;const done=S.table&&Object.keys(S.table).length?{}:{};
+  function drawTable(){tbl.innerHTML=POS.map((d,i)=>'<div class="'+(done[i]?'ok':'')+'">'+(done[i]?discPhi(d,30):'')+'الموضع '+ar(i+1)+(done[i]?'<br>'+KIND[kindOf(d)]:'')+'</div>').join('');btns.forEach((b,i)=>{b.classList.toggle('ok',!!done[i]);b.classList.toggle('cur',i===cur)})}
+  function ask(){
+    if(cur<0){q.innerHTML='<p class="cap">اسحب الكرة إلى أحد المواضع المرقّمة (الدوائر الذهبية) أو اضغط رقمه.</p>';return}
+    const d=POS[cur];
+    q.innerHTML='<h3 class="h3p" style="font-size:20px">الموضع '+ar(cur+1)+': '+POSNAME[cur]+'</h3><p class="cap">ما الذي يراه الراصد من الكرة؟</p><div class="chips5"></div>';
+    const box=q.querySelector('.chips5');
+    MZ.shuffle(KINDS).forEach(k=>{
+      const b=MZ.el('button','opt','<span class="txt" style="display:flex;align-items:center;gap:10px">'+discKind(k,44)+KIND[k]+'</span>');b.type='button';
+      b.onclick=()=>{
+        if(k===kindOf(d)){
+          done[cur]=true;S.table[cur]=k;save();drawTable();
+          const n=Object.keys(done).length;
+          MZ.feedback(c,'ok','<b>صحيح.</b> '+KIND[k]+'. سجّلتُه في الجدول ('+ar(n)+' من ٨).');
+          if(n===8){MZ.feedback(c,'ok','<b>أحسنت، سجّلتَ المواضع كلها!</b> لاحظ: الكرة نفسها لم تتغير، لكن الجزء المضيء الذي يراه الراصد منها تغيّر.');MZ.nextBtn(c,nextLabel,fin)}
+          else{q.innerHTML='<p class="cap">أحسنت. انتقل إلى موضع آخر.</p>'}
+        }else{
+          b.classList.add('wrong');b.disabled=true;
+          MZ.feedback(c,'no','<b>ليس هذا.</b> انظر إلى الصورة السفلية «ما يراه الراصد»: كم من وجه الكرة مضيء؟');
+        }
+      };
+      box.appendChild(b);
+    });
+  }
+  const sm=makeSim(sim,'orbit',(v)=>{
+    let best=-1,bd=999;POS.forEach((d,i)=>{const dd=Math.min(Math.abs(v-d),360-Math.abs(v-d));if(dd<bd){bd=dd;best=i}});
+    const nc=bd<=14?best:-1;
+    if(nc!==cur){cur=nc;drawTable();if(!(done[cur])||cur<0)ask();else q.innerHTML='<p class="cap">سجّلتَ هذا الموضع. جرّب موضعًا آخر.</p>'}
+  });
+  drawTable();
+  if(sm.mode==='3d'&&!MZ.get('manazil.mid.hint',0)){c.appendChild(MZ.el('p','muted','تلميح: الدوائر الذهبية في الصورة العلوية هي المواضع الثمانية.'))}
+  sm.set(0);
+}
+
+/* الخطوة ٣: أصف الموضع */
+function step3(host,tag,nextLabel,fin,st){
+  const items=[
+   {phi:0,stem:'أين الكرة بالنسبة إلى الراصد والمصباح؟',options:['بين الراصد والمصباح','خلف الراصد','على جانب الراصد','فوق الراصد'],answer:0,hints:['المصباح في الأعلى، والراصد في الوسط. أين الكرة في الرسم؟','هل الكرة في الجهة نفسها التي فيها المصباح؟'],explain:'الكرة تقع على الخط بين الراصد والمصباح.'},
+   {phi:180,stem:'أين الكرة الآن بالنسبة إلى الراصد والمصباح؟',options:['بين الراصد والمصباح','على جانب الراصد','خلف الراصد، والراصد بينها وبين المصباح','بعيدة جدًا عن الراصد'],answer:2,hints:['انظر إلى الجهة المقابلة للمصباح.','الراصد يقع بين المصباح والكرة.'],explain:'الكرة في الجهة المقابلة للمصباح، فالراصد بينها وبين المصباح.'},
+   {phi:90,stem:'والآن أين الكرة بالنسبة إلى الراصد والمصباح؟',options:['خلف الراصد','على جانب الراصد','بين الراصد والمصباح','فوق المصباح'],answer:1,hints:['المصباح فوق، والكرة إلى الجانب.','الكرة لا بين المصباح والراصد ولا خلفه.'],explain:'الكرة على جانب الراصد، والمصباح في اتجاه عمودي على نظر الراصد.'}
+  ];
+  let i=0;
+  (function next(){
+    const q=items[i],last=i===items.length-1;
+    const c=MZ.choose(host,{tag:tag+' · '+ar(i+1)+' من '+ar(items.length),stem:q.stem,art:topArt(q.phi),options:q.options,answer:q.answer,hints:q.hints,explain:q.explain,nextLabel:last?nextLabel:'السؤال التالي'},()=>{if(last)fin();else{i++;next()}});
+    if(i===0)skipBanner(c,st);
+  })();
+}
+
+/* الخطوة ٤: أرتّب ما رأيت */
+function step4(host,tag,nextLabel,fin,st){
+  const c=MZ.order(host,{tag:tag+' · ١ من ٢',stem:'تحركت الكرة من موضع «بين الراصد والمصباح» إلى موضع «خلف الراصد». رتّب ما رآه الراصد بالترتيب.',items:KINDS.map(k=>KIND[k]),
+    hints:['ابدأ بحالة لا يرى فيها الراصد شيئًا مضيئًا.','يزداد الجزء المضيء درجة درجة حتى يصير الوجه كله مضيئًا.'],explain:'يزداد الجزء المضيء تدريجيًا: لا شيء، جزء رفيع، نصف، معظمه، ثم الوجه كله.',nextLabel:'السؤال التالي'},()=>{
+    MZ.choose(host,{tag:tag+' · ٢ من ٢',stem:'تابعت الكرة سيرها بعد موضع «الوجه كله مضيء». ماذا يرى الراصد بعد ذلك؟',options:['يبقى الوجه كله مضيئًا','لا شيء مضيء فجأة','يقل الجزء المضيء بالترتيب المعاكس: معظمه ثم نصفه','يصير نصف الوجه مضيئًا مباشرة'],answer:2,
+      hints:['فكّر: هل يتوقف التغير أم يتكرر؟','الكرة تكمل دورتها حول الراصد وتقترب من المصباح من جديد.'],explain:'بعد الوجه المضيء كله يقل الجزء المضيء بالترتيب المعاكس حتى يعود «لا شيء مضيء»، ثم يتكرر النمط.',nextLabel},fin);
+  });
+  skipBanner(c,st);
+}
+
+/* الخطوة ٥: أستنتج */
+function step5(host,tag,nextLabel,fin){
+  MZ.choose(host,{tag,stem:'أكمل الجملة: يتغير الجزء المضيء الذي يراه الراصد من الكرة لأن …',options:['المصباح يصغر ويكبر','الكرة تغيّر لونها','الكرة تتحرك حول الراصد، فيواجهه جزء مضيء مختلف منها','الراصد يغمض عينيه'],answer:2,
+    hints:['تذكّر ما فعلتَه في الخطوة الثانية: ماذا كنتَ تحرّك؟','نصف الكرة المواجه للمصباح مضيء دائمًا. لكن ما يراه الراصد منه يتغير.'],
+    explain:'نصف الكرة المواجه للمصباح مضيء دائمًا، لكن الراصد يرى من هذا النصف جزءًا مختلفًا كلما تغير موضع الكرة حوله.',nextLabel},fin);
+}
+function finishAll(){
+  const host=$('roundHost');dotsFor($('dots'),STEPS.length,STEPS.length);drawTop();
+  host.innerHTML='<section class="panel" aria-live="polite"><h2 class="h3p">أنهيتَ الاستقصاء!</h2><p>اكتشفتَ بنفسك أن الكرة تُضاء دائمًا من الجهة المواجهة للمصباح، وأن ما نراه منها يتغير بتغير موضعها. هذه الفكرة هي مفتاح فهم أطوار القمر في متحف القمر.</p><div class="next"><button class="btn gold" type="button" id="toExam">ابدأ اختبار الرصد</button><button class="btn ghost" type="button" id="toHome">إلى الخطوات</button></div></section>';
+  $('toExam').onclick=startExam;$('toHome').onclick=drawHome;
+}
+
+/* ---------- اختبار الرصد: ٦ مسائل ---------- */
+function optHtml(k,txt){return '<span style="display:flex;align-items:center;gap:10px">'+discKind(k,56)+txt+'</span>'}
+const EXAM=[
+ {step:1,sub:'م١-٢',stem:'مصباح مضاء على يسار الكرة. أي جزء من الكرة مضيء؟',art:MZ.lampBall('left','مصباح على يسار كرة'),options:['الجهة اليمنى','الجهة اليسرى','الكرة كلها','لا شيء منها'],answer:1,
+  wrong:{0:'ظننتَ أن الضوء يصل إلى الجهة البعيدة عن المصباح.',2:'الضوء لا يعبر الكرة، فيصل إلى النصف المواجه فقط.',3:'المصباح مضاء، فيضيء الجزء المواجه له.'},explain:'الجزء المواجه للمصباح هو المضيء، والنصف الآخر مظلم.'},
+ {step:2,sub:'م٣-١',stem:'الكرة الآن على جانب الراصد والمصباح بعيد في الأعلى. ماذا يرى الراصد منها؟',art:topArt(90),options:[optHtml('full','الوجه كله مضيء'),optHtml('half','نصف الوجه مضيء'),optHtml('none','لا شيء مضيء'),optHtml('thin','جزء رفيع مضيء')],answer:1,
+  wrong:{0:'الوجه يكون كله مضيئًا حين تكون الكرة خلف الراصد في الجهة المقابلة للمصباح.',2:'لا يُرى شيء مضيء حين تكون الكرة بين الراصد والمصباح.',3:'الجزء الرفيع يظهر حين تقترب الكرة من المصباح.'},explain:'على الجانب يرى الراصد نصف وجه الكرة المضيء ونصفه المظلم.'},
+ {step:2,sub:'م٣-١',stem:'الكرة بين الراصد والمصباح. ماذا يرى الراصد منها؟',art:topArt(0),options:[optHtml('none','لا شيء مضيء'),optHtml('full','الوجه كله مضيء'),optHtml('half','نصف الوجه مضيء'),optHtml('most','معظم الوجه مضيء')],answer:0,
+  wrong:{1:'الجزء المضيء يواجه المصباح، أي يبتعد عن الراصد.',2:'نصف الوجه المضيء يُرى حين تكون الكرة على الجانب.',3:'معظم الوجه يُرى مضيئًا حين تبتعد الكرة عن المصباح.'},explain:'الجزء المضيء يواجه المصباح بعيدًا عن الراصد، فيرى الراصد الوجه المظلم.'},
+ {step:3,sub:'م٣-٢',stem:'أين الكرة بالنسبة إلى الراصد والمصباح؟',art:topArt(180),options:['بين الراصد والمصباح','على جانب الراصد','خلف الراصد، والراصد بينها وبين المصباح','فوق الراصد'],answer:2,
+  wrong:{0:'بين الراصد والمصباح هو الموضع المقابل لهذا الموضع.',1:'الكرة ليست على الجانب هنا.',3:'الرسم منظر من الأعلى، وليس فيه جهة «فوق».'},explain:'الكرة في الجهة المقابلة للمصباح، فالراصد يقع بينها وبين المصباح.'},
+ {step:4,sub:'م٤-١',stem:'رأى الراصد وهو يتابع الكرة: لا شيء مضيء، ثم جزءًا رفيعًا، ثم نصف الوجه. ماذا سيرى بعد ذلك؟',options:['الوجه كله مضيء مباشرة','معظم الوجه مضيء','لا شيء مضيء','جزء رفيع مضيء'],answer:1,
+  wrong:{0:'التتابع لا يقفز، بل يزداد درجة بعد درجة.',2:'هذا هو بداية التتابع وليس ما بعد النصف.',3:'هذا ما قبل النصف.'},explain:'التتابع يزداد تدريجيًا: لا شيء، جزء رفيع، نصف، معظمه، ثم الوجه كله.'},
+ {step:5,sub:'',stem:'لماذا يتغير الجزء المضيء الذي يراه الراصد من الكرة؟',options:['لأن المصباح يصغر ويكبر','لأن الكرة تتحرك حول الراصد، فيواجهه جزء مضيء مختلف منها','لأن الراصد يبتعد عن الكرة','لأن الكرة تغيّر لونها'],answer:1,
+  wrong:{0:'المصباح ثابت لا يتغير.',2:'المسافة بين الراصد والكرة ثابتة.',3:'لون الكرة ثابت.'},explain:'نصف الكرة المواجه للمصباح مضيء دائمًا، لكن الراصد يرى منه جزءًا مختلفًا كلما تغير موضع الكرة حوله.'}
+];
+function startExam(){
+  let idx=0,score=0;const missed=[];show('vExam');
+  function step(){
+    dotsFor($('exDots'),EXAM.length,idx);
+    if(idx>=EXAM.length)return end();
+    const it=EXAM[idx],order=MZ.shuffle(it.options.map((_,i)=>i)),opts=order.map(i=>it.options[i]),ans=order.indexOf(it.answer);
+    const wrong={};Object.keys(it.wrong||{}).forEach(k=>{wrong[order.indexOf(+k)]=it.wrong[k]});
+    MZ.choose($('examHost'),{tag:'المسألة '+ar(idx+1)+' من '+ar(EXAM.length),stem:it.stem,art:it.art,options:opts,answer:ans,wrong:wrong,explain:it.explain,exam:true,nextLabel:idx===EXAM.length-1?'اعرض نتيجتي':'المسألة التالية'},res=>{
+      if(res.correct)score++;else missed.push(it);idx++;step();
+    });
+    const sh=$('examHost').querySelector('.stem');if(sh)sh.focus({preventScroll:true});
+  }
+  function end(){
+    const passed=score>=5;
+    S.exam={score,passed:passed||!!(S.exam&&S.exam.passed),at:Date.now(),missed:missed.map(m=>m.step)};save();
+    let h='<section class="panel" aria-live="polite"><h2 class="h3p">نتيجة اختبار الرصد</h2><div class="scorebig">'+ar(score)+' <small style="font-size:26px;color:var(--ink-soft)">من ٦</small></div>';
+    if(passed){
+      h+='<p style="margin-top:8px"><b>أحسنت، أتقنتَ ما يلزم للإبحار!</b> نلتَ شارة «راصد السفينة».</p>'+(missed.length?'<p class="muted">يستحق المراجعة السريعة: '+missed.map(m=>STEPS[m.step-1].name).filter((x,i,a)=>a.indexOf(x)===i).join('، ')+'.</p>':'');
+      h+='<div class="next">'+(GOAL_READY?'<a class="btn gold" href="'+GOAL_URL+'">أبحر إلى متحف القمر المعزز</a>':'<button class="btn gold" type="button" disabled aria-disabled="true">متحف القمر المعزز (قيد الإعداد)</button>')+'<button class="btn ghost" type="button" id="exHome">إلى الخطوات</button></div>';
+      if(!GOAL_READY)h+='<p class="muted" style="font-size:15.5px;margin-top:8px">نشاط متحف القمر يُضاف قريبًا في الكتاب الإلكتروني.</p>';
+    }else{
+      h+='<p style="margin-top:8px"><b>اقتربتَ!</b> نحتاج ٥ مسائل صحيحة على الأقل. راجع الخطوات التي أخطأتَ في مهاراتها:</p><div class="missed">';
+      const seen={};missed.forEach(m=>{if(seen[m.step])return;seen[m.step]=1;h+='<button class="btn ghost" type="button" data-st="'+m.step+'">راجع الخطوة '+ar(m.step)+': '+STEPS[m.step-1].name+'</button>'});
+      h+='</div><div class="next"><button class="btn gold" type="button" id="exAgain">أعد الاختبار بعد المراجعة</button><button class="btn ghost" type="button" id="exHome">إلى الخطوات</button></div>';
+    }
+    h+='</section>';$('examHost').innerHTML=h;dotsFor($('exDots'),EXAM.length,EXAM.length);
+    const eh=$('exHome');if(eh)eh.onclick=drawHome;const ea=$('exAgain');if(ea)ea.onclick=startExam;
+    $('examHost').querySelectorAll('[data-st]').forEach(b=>{b.onclick=()=>runStep(+b.dataset.st)});
+  }
+  step();
+}
+MZ._dbg={STEPS,EXAM,KINDS,KIND,kindOf,POS};
+drawHome();
+</script>
+</body>
+</html>

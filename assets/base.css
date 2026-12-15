@@ -142,3 +142,7 @@ a{color:inherit}
 .tag.done{background:var(--ink);color:var(--gold)}
 .tag.none{background:#E6EDF0;color:var(--ink-soft)}
 @media (max-width:440px){.st{grid-template-columns:48px 1fr}.st .tag{grid-column:2;justify-self:start}.st .ico{width:48px;height:48px}}
+
+.opt svg{width:64px;height:64px;flex:none}
+.opt .txt i{font-style:normal}
+.fb i{font-style:normal;color:#5B3B00;background:#FFF1D6;border-radius:8px;padding:0 6px}

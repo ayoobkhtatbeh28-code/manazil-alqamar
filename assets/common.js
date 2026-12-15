@@ -120,13 +120,15 @@ MZ.choose=function(host,q,done){
   });
   c.appendChild(ul);
   var H=q.exam?null:MZ.hintUI(c,q.hints);
-  var tries=0,finished=false;
+  var tries=0,finished=false,lastWrong=-1;
   function lockAll(){btns.forEach(function(b){b.disabled=true})}
   function finish(ok,pearls){
     finished=true;lockAll();btns[q.answer].classList.add('right');
     if(H)H.hide();
     var res={correct:ok,pearls:pearls,hints:H?H.count():0,tries:tries};
-    var msg=(ok?'<b>أحسنت!</b> ':'<b>الإجابة الصحيحة هي «'+q.options[q.answer]+'».</b> ')+(q.explain||'');
+    var optTxt=String(q.options[q.answer]).replace(/<[^>]*>/g,'').trim()||'الخيار المعروض';
+    var wn=(!ok&&q.exam&&q.wrong&&q.wrong[lastWrong])?' <i>'+q.wrong[lastWrong]+'</i> ':'';
+    var msg=(ok?'<b>أحسنت!</b> ':'<b>الإجابة الصحيحة هي «'+optTxt+'».</b>'+wn)+(q.explain||'');
     if(!q.exam&&ok)msg+='<br>لآلئك في هذه الجولة: '+MZ.pearls(pearls,3);
     MZ.feedback(c,ok?'ok':'no',msg);
     MZ.nextBtn(c,q.nextLabel,function(){done(res)});
@@ -137,7 +139,7 @@ MZ.choose=function(host,q,done){
       if(i===q.answer){
         finish(true,q.exam?0:MZ.pearlsFor(H?H.count():0,tries));
       }else{
-        tries++;b.classList.add('wrong');b.disabled=true;
+        tries++;lastWrong=i;b.classList.add('wrong');b.disabled=true;
         if(q.exam){finish(false,0);return}
         var note=(q.wrong&&q.wrong[i])?q.wrong[i]+' ':'';
         if(tries>=3){finish(false,0);return}
