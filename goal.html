@@ -71,10 +71,11 @@
     <div class="panel">
       <h1 class="who" id="homeH"></h1>
       <p id="homeMsg"></p>
-      <div class="goalbox"><span class="pill" style="background:var(--ink);color:var(--gold)">هدف الحصة</span><br>أن يستنتج التلميذ شكل القمر بعد أسبوع من طور معطى، اعتمادًا على تتابع أطوار القمر الثمانية، بإجابة صحيحة في ٣ مواقف من ٤ مواقف، بنهاية الحصة.</div>
+      <div class="goalbox"><span class="pill" style="background:var(--ink);color:var(--gold)">هدف الحصة</span><br>أن يستنتج التلميذ شكل القمر بعد أسبوع من طور معطى، اعتمادًا على تتابع أطوار القمر الثمانية، بإجابة صحيحة في ٨ مواقف من ١٠ مواقف، بنهاية الحصة.</div>
     </div>
     <div class="panel"><h2 class="h3p">غرف المتحف</h2><div class="steps" id="steps"></div>
       <div class="next"><button class="btn gold" type="button" id="startBtn">ادخل المتحف</button></div></div>
+    <div class="panel" id="planCard"></div>
     <div class="panel" id="examCard"></div>
   </section>
 
@@ -272,20 +273,38 @@ const ROOMS=[
  {id:2,name:'غرفة التتابع',sub:'رتّب الأطوار الثمانية'},
  {id:3,name:'غرفة التوقع',sub:'تدرّب: ما شكل القمر بعد أسبوع؟'}
 ];
+function planBtn(k,v,label){
+  const on=(S.plan[k]===v);
+  return '<button type="button" class="btn '+(on?'gold':'ghost')+'" data-pk="'+k+'" data-pv="'+v+'" aria-pressed="'+on+'">'+label+'</button>';
+}
+function drawPlan(){
+  if(!S.plan)S.plan={hints:true,count:3};
+  const h=$('planCard');
+  h.innerHTML='<h2 class="h3p">خطتي: أنا أقرّر</h2><p>اختر كيف تتدرّب. يمكنك تغيير اختيارك في أي وقت.</p>'+
+   '<p class="cap">في غرفة التوقع أريد:</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+planBtn('hints',true,'تلميحات تساعدني')+planBtn('hints',false,'تحدٍّ بلا تلميحات')+'</div>'+
+   '<p class="cap" style="margin-top:10px">عدد مسائل التدريب:</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+planBtn('count',3,'٣ مسائل')+planBtn('count',5,'٥ مسائل')+'</div>'+
+   '<p class="note">بعد غرفة المجسم تستطيع الدخول إلى أي غرفة تشاء، وتبدأ التقييم متى شعرتَ أنك جاهز.</p>';
+  h.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{
+    const v=b.dataset.pv;S.plan[b.dataset.pk]=(v==='true'?true:(v==='false'?false:+v));save();drawPlan();
+  });
+}
 function drawHome(){
   drawTop();
   $('homeH').textContent='أهلًا بك في متحف القمر'+(RES&&RES.name?' يا '+RES.name:'');
   $('homeMsg').innerHTML='في هذا المتحف ترى القمر يدور حول الأرض بالمجسم أو بكاميرا جهازك، وتتعلم كيف تتوقع شكله بعد أسبوع. ثم تُجري <b>تقييم المتحف</b>.';
+  const free=!!S.done[1];
   $('steps').innerHTML=ROOMS.map(r=>{
-    const dn=!!S.done[r.id];
-    return '<div class="stp'+(dn?' done':'')+'"><span class="n">'+ar(r.id)+'</span><span><h3>'+r.name+'</h3><small>'+r.sub+'</small></span>'+(dn?'<span class="pill" style="background:var(--ink);color:var(--gold)">أنجزتها</span>':'')+'</div>';
+    const dn=!!S.done[r.id],can=(r.id===1||free);
+    return '<div class="stp'+(dn?' done':'')+'"><span class="n">'+ar(r.id)+'</span><span><h3>'+r.name+'</h3><small>'+r.sub+'</small></span>'+(dn?'<span class="pill" style="background:var(--ink);color:var(--gold)">أنجزتها</span>':'')+(can?'<button type="button" class="btn ghost" data-room="'+r.id+'" style="grid-column:1/-1;justify-self:start">'+(dn?'أعد هذه الغرفة':'ادخل هذه الغرفة')+'</button>':'')+'</div>';
   }).join('');
+  $('steps').querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>runRoom(+b.dataset.room));
   const first=ROOMS.filter(r=>!S.done[r.id])[0];
   $('startBtn').textContent=first?(Object.keys(S.done).length?'تابع الجولة':'ادخل المتحف'):'أعد الجولة';
   $('startBtn').onclick=()=>runRoom(first?first.id:1);
-  let ex='<h2 class="h3p">تقييم المتحف</h2><p>أربعة مواقف: يُعرض عليك شكل القمر اليوم، وتختار شكله بعد أسبوع تقريبًا. تنجح إذا أجبتَ بصواب عن ٣ مواقف أو أكثر.</p>';
-  if(S.exam)ex+='<p class="cap">آخر نتيجة: '+ar(S.exam.score)+' من ٤'+(S.exam.passed?' — حققتَ هدف الحصة.':'.')+'</p>';
-  ex+='<div class="next"><button class="btn gold" type="button" id="goExam">'+(S.exam?'أعد التقييم':'ابدأ التقييم')+'</button></div>';
+  drawPlan();
+  let ex='<h2 class="h3p">تقييم المتحف</h2><p>عشرة مواقف: يُعرض عليك شكل القمر اليوم (بصورته واسمه، أو بوصف الراصد له)، وتختار شكله بعد أسبوع تقريبًا. تنجح إذا أجبتَ بصواب عن ٨ مواقف أو أكثر. لا توجد تلميحات في التقييم.</p>';
+  if(S.exam)ex+='<p class="cap">آخر نتيجة: '+ar(S.exam.score)+' من ١٠'+(S.exam.passed?' — حققتَ هدف الحصة.':'.')+'</p>';
+  ex+='<div class="next"><button class="btn gold" type="button" id="goExam">'+(S.exam?'أعد التقييم':'أنا جاهز: ابدأ التقييم')+'</button></div>';
   $('examCard').innerHTML=ex;$('goExam').onclick=startExam;
   closeAR();show('vHome');
 }
@@ -323,6 +342,7 @@ function room2(){
 }
 /* التدرّب: (بداية → بعد أسبوع = +٢) */
 const wk=i=>(i+2)%8;
+const DESC=['لا يُرى شيء مضيء من القمر.','يُرى جزء رفيع مضيء، والجزء المضيء يزداد من ليلة إلى التي بعدها.','يُرى نصف وجه القمر مضيئًا، والجزء المضيء يزداد.','يُرى أكثر من نصف وجه القمر مضيئًا، والجزء المضيء يزداد.','يُرى وجه القمر كله مضيئًا.','يُرى أكثر من نصف وجه القمر مضيئًا، والجزء المضيء يقل.','يُرى نصف وجه القمر مضيئًا، والجزء المضيء يقل.','يُرى جزء رفيع مضيء، والجزء المضيء يقل من ليلة إلى التي بعدها.'];
 function mkItem(start,exam){
   const ans=wk(start),pool=[ans,(start+1)%8,(start+4)%8,start];
   const uniq=[];pool.forEach(x=>{if(uniq.indexOf(x)<0)uniq.push(x)});
@@ -335,48 +355,59 @@ function mkItem(start,exam){
   return {start,options:order.map(optI),answer:order.indexOf(ans),wrong:notes};
 }
 function room3(){
-  const host=$('roundHost'),starts=[1,4,7];let k=0;
+  const host=$('roundHost'),pl=S.plan||{hints:true,count:3},starts=(pl.count===5?[1,4,7,0,5]:[1,4,7]);let k=0;
   (function next(){
     const it=mkItem(starts[k]),last=k===starts.length-1;
     MZ.choose(host,{tag:'الغرفة ٣ من ٣ · تدريب '+ar(k+1)+' من '+ar(starts.length),stem:'اليوم يظهر القمر على شكل <b>'+NAMES[it.start]+'</b>. ما شكله بعد أسبوع تقريبًا؟',art:'<div style="display:grid;place-items:center;padding:6px">'+discI(it.start,110)+'</div>',options:it.options,answer:it.answer,wrong:it.wrong,
-      hints:['بين كل طورين متتاليين نحو ٣ إلى ٤ أيام.','الأسبوع نحو ٧ أيام، فكم طورًا ينتقل القمر خلالها؟','عدّ طورين بعد الطور المعطى بحسب الترتيب الذي رتبتَه.'],
+      hints:(pl.hints===false?[]:['بين كل طورين متتاليين نحو ٣ إلى ٤ أيام.','الأسبوع نحو ٧ أيام، فكم طورًا ينتقل القمر خلالها؟','عدّ طورين بعد الطور المعطى بحسب الترتيب الذي رتبتَه.']),
       explain:'بعد أسبوع (نحو ٧ أيام) ينتقل القمر تقريبًا طورين في التتابع: من «'+NAMES[it.start]+'» إلى «'+NAMES[wk(it.start)]+'». هذا تقريب، لأن الأطوار لا تبدأ في أيام ثابتة تمامًا.',nextLabel:last?'أنهِ الجولة':'التدريب التالي'},()=>{if(last)roomDone(3);else{k++;next()}});
   })();
 }
 function finishAll(){
   dotsFor($('dots'),ROOMS.length,ROOMS.length);
-  $('roundHost').innerHTML='<section class="panel" aria-live="polite"><h2 class="h3p">أنهيتَ جولة المتحف!</h2><p>عرفتَ أن القمر ينتقل نحو طورين في أسبوع. حان وقت تقييم المتحف.</p><div class="next"><button class="btn gold" type="button" id="toExam">ابدأ التقييم</button><button class="btn ghost" type="button" id="toHome">إلى الغرف</button></div></section>';
+  $('roundHost').innerHTML='<section class="panel" aria-live="polite"><h2 class="h3p">أنهيتَ جولة المتحف!</h2><p>عرفتَ أن القمر ينتقل نحو طورين في أسبوع. <b>أنت تقرّر:</b> هل تشعر أنك جاهز للتقييم، أم تريد تدريبًا إضافيًا؟</p><div class="next"><button class="btn gold" type="button" id="toExam">أنا جاهز: ابدأ التقييم</button></div><div class="missed"><button class="btn ghost" type="button" data-r="2">أريد تدريبًا: غرفة التتابع</button><button class="btn ghost" type="button" data-r="3">أريد تدريبًا: غرفة التوقع</button></div><div class="next"><button class="btn ghost" type="button" id="toHome">إلى الغرف</button></div></section>';
   $('toExam').onclick=startExam;$('toHome').onclick=drawHome;
+  $('roundHost').querySelectorAll('[data-r]').forEach(b=>{b.onclick=()=>runRoom(+b.dataset.r)});
 }
 
-/* ---------- التقييم: ٤ مواقف من ٥ (بلا تلميحات) ---------- */
-const EXAM_POOL=[0,2,3,5,6];
+/* ---------- التقييم: ١٠ مواقف بلا تلميحات (٦ بصورة واسم + ٤ بوصف الراصد) ---------- */
+const EXAM_IMG=[0,2,3,5,6],EXAM_NEED=8,EXAM_N=10;
+function examSet(){
+  const img=MZ.shuffle(EXAM_IMG).slice(0,5).concat(MZ.shuffle([1,4,7]).slice(0,1));   /* ٦ بالصورة والاسم */
+  const used=img.slice(),rest=[0,1,2,3,4,5,6,7].filter(x=>used.indexOf(x)<0);        /* المتبقية: طوران */
+  const extra=MZ.shuffle([0,1,2,3,4,5,6,7].filter(x=>rest.indexOf(x)<0)).slice(0,4-rest.length);
+  const desc=rest.concat(extra);                                                     /* ٤ بالوصف */
+  const items=img.map(x=>({s:x,m:'img'})).concat(desc.map(x=>({s:x,m:'desc'})));
+  return MZ.shuffle(items);
+}
 function startExam(){
   closeAR();show('vExam');
-  const starts=MZ.shuffle(EXAM_POOL).slice(0,4);let idx=0,score=0;const log=[];
+  const set=examSet();let idx=0,score=0;const log=[];
   function step(){
-    dotsFor($('exDots'),starts.length,idx);
-    if(idx>=starts.length)return end();
-    const it=mkItem(starts[idx]);
-    MZ.choose($('examHost'),{tag:'الموقف '+ar(idx+1)+' من '+ar(starts.length),stem:'اليوم يظهر القمر على شكل <b>'+NAMES[it.start]+'</b>. ما شكله بعد أسبوع تقريبًا؟',art:'<div style="display:grid;place-items:center;padding:6px">'+discI(it.start,110)+'</div>',options:it.options,answer:it.answer,wrong:it.wrong,
-      explain:'من «'+NAMES[it.start]+'» ينتقل القمر بعد أسبوع تقريبًا إلى «'+NAMES[wk(it.start)]+'».',exam:true,nextLabel:idx===starts.length-1?'اعرض نتيجتي':'الموقف التالي'},r=>{
-      if(r.correct)score++;log.push({start:it.start,ok:r.correct});idx++;step();
+    dotsFor($('exDots'),set.length,idx);
+    if(idx>=set.length)return end();
+    const cur=set[idx],it=mkItem(cur.s);
+    const stem=cur.m==='img'?'اليوم يظهر القمر على شكل <b>'+NAMES[it.start]+'</b>. ما شكله بعد أسبوع تقريبًا؟':'يصف الراصد القمر اليوم فيقول: «'+DESC[it.start]+'» ما شكله بعد أسبوع تقريبًا؟';
+    const art=cur.m==='img'?'<div style="display:grid;place-items:center;padding:6px">'+discI(it.start,110)+'</div>':'';
+    MZ.choose($('examHost'),{tag:'الموقف '+ar(idx+1)+' من '+ar(set.length),stem:stem,art:art,options:it.options,answer:it.answer,wrong:it.wrong,
+      explain:'من «'+NAMES[it.start]+'» ينتقل القمر بعد أسبوع تقريبًا إلى «'+NAMES[wk(it.start)]+'».',exam:true,nextLabel:idx===set.length-1?'اعرض نتيجتي':'الموقف التالي'},r=>{
+      if(r.correct)score++;log.push({start:it.start,mode:cur.m,ok:r.correct});idx++;step();
     });
     const sh=$('examHost').querySelector('.stem');if(sh)sh.focus({preventScroll:true});
   }
   function end(){
-    const passed=score>=3;
+    const passed=score>=EXAM_NEED;
     S.exam={score,passed:passed||!!(S.exam&&S.exam.passed),at:Date.now(),log};save();
-    let h='<section class="panel" aria-live="polite"><h2 class="h3p">نتيجة تقييم المتحف</h2><div class="scorebig">'+ar(score)+' <small style="font-size:26px;color:var(--ink-soft)">من ٤</small></div>';
+    let h='<section class="panel" aria-live="polite"><h2 class="h3p">نتيجة تقييم المتحف</h2><div class="scorebig">'+ar(score)+' <small style="font-size:26px;color:var(--ink-soft)">من ١٠</small></div>';
     if(passed)h+='<p style="margin-top:8px"><b>أحسنت!</b> حققتَ هدف الحصة، ونلتَ شارة «أمين متحف القمر».</p><div class="next"><button class="btn gold" type="button" id="exHome">إلى الغرف</button></div>';
-    else h+='<p style="margin-top:8px"><b>اقتربتَ!</b> نحتاج ٣ مواقف صحيحة على الأقل. عُد إلى غرفة التتابع أو غرفة التوقع وتدرّب، ثم أعد التقييم.</p><div class="missed"><button class="btn ghost" type="button" data-r="2">غرفة التتابع</button><button class="btn ghost" type="button" data-r="3">غرفة التوقع</button></div><div class="next"><button class="btn gold" type="button" id="exAgain">أعد التقييم</button><button class="btn ghost" type="button" id="exHome">إلى الغرف</button></div>';
-    h+='</section>';$('examHost').innerHTML=h;dotsFor($('exDots'),starts.length,starts.length);
+    else h+='<p style="margin-top:8px"><b>اقتربتَ!</b> نحتاج ٨ مواقف صحيحة على الأقل. <b>اختر أنت</b> ما تراجعه: غرفة التتابع أو غرفة التوقع، ثم أعد التقييم.</p><div class="missed"><button class="btn ghost" type="button" data-r="2">غرفة التتابع</button><button class="btn ghost" type="button" data-r="3">غرفة التوقع</button></div><div class="next"><button class="btn gold" type="button" id="exAgain">أعد التقييم</button><button class="btn ghost" type="button" id="exHome">إلى الغرف</button></div>';
+    h+='</section>';$('examHost').innerHTML=h;dotsFor($('exDots'),set.length,set.length);
     const eh=$('exHome');if(eh)eh.onclick=drawHome;const ea=$('exAgain');if(ea)ea.onclick=startExam;
     $('examHost').querySelectorAll('[data-r]').forEach(b=>{b.onclick=()=>runRoom(+b.dataset.r)});
   }
   step();
 }
-window.MZ._dbg={NAMES,mkItem,wk,EXAM_POOL,ST,setDay,startAR:()=>startAR()};
+window.MZ._dbg={NAMES,mkItem,wk,examSet,DESC,ST,setDay,startAR:()=>startAR()};
 drawHome();
 </script>
 </body>
